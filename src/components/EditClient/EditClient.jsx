@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react'
 import { ClientContext } from '../../context/ClientContext'
 import './EditClient.css'
+import RoutineSelect from '../RoutineSelect/RoutineSelect'
 
 const EditClient = ({ client, onSuccess, onClose }) => {
     const { actualizarCliente } = useContext(ClientContext)
@@ -23,7 +24,8 @@ const EditClient = ({ client, onSuccess, onClose }) => {
         dni: client.dni || '',
         disciplina: client.disciplina || '',
         fechaInicio: formatDateForInput(client.fechaInicio),
-        fechaFin: formatDateForInput(client.fechaFin)
+        fechaFin: formatDateForInput(client.fechaFin),
+        rutinaId: client.rutinaId || ''
     })
     const [loading, setLoading] = useState(false)
 
@@ -59,7 +61,8 @@ const EditClient = ({ client, onSuccess, onClose }) => {
             dni: formData.dni.trim(),
             disciplina: formData.disciplina || '',
             fechaInicio: formData.fechaInicio || '',
-            fechaFin: formData.fechaFin || ''
+            fechaFin: formData.fechaFin || '',
+            rutinaId: formData.rutinaId || ''
         }
 
         const resultado = await actualizarCliente(client.id, datosActualizados)
@@ -173,6 +176,18 @@ const EditClient = ({ client, onSuccess, onClose }) => {
                             name="fechaFin"
                             value={formData.fechaFin}
                             onChange={handleChange}
+                            disabled={loading}
+                        />
+                    </div>
+                </div>
+
+                <div className="form-row form-row-single">
+                    <div className="form-group">
+                        <label htmlFor="rutinaId">Rutina asignada</label>
+                        <RoutineSelect
+                            value={formData.rutinaId}
+                            onChange={handleChange}
+                            disciplina={formData.disciplina}
                             disabled={loading}
                         />
                     </div>

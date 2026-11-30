@@ -3,8 +3,10 @@ import React, { useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { ClientContext } from '../../context/ClientContext'
 import './Buttons.css'
-import { FaEdit, FaTrash, FaCalendarPlus } from 'react-icons/fa'
+import { FaPen, FaTrash, FaCalendarPlus, FaKey } from 'react-icons/fa'
 import EditClient from '../EditClient/EditClient'
+import AccessModal from '../Access/AccessModal'
+import { AUTH_ENABLED } from '../../config'
 
 const Buttons = ({ client, onClientUpdated }) => {
     const {
@@ -16,6 +18,7 @@ const Buttons = ({ client, onClientUpdated }) => {
 
     const [showEditModal, setShowEditModal] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false)
+    const [showAccessModal, setShowAccessModal] = useState(false)
 
     // Iniciar edición (abrir modal)
     const handleStartEdit = () => {
@@ -73,7 +76,7 @@ const Buttons = ({ client, onClientUpdated }) => {
                     disabled={loading}
                     title="Editar cliente"
                 >
-                    <FaEdit />
+                    <FaPen />
                     <span className="btn-label">Editar</span>
                 </button>
                 <button
@@ -85,6 +88,17 @@ const Buttons = ({ client, onClientUpdated }) => {
                     <FaCalendarPlus />
                     <span className="btn-label">+1 Mes</span>
                 </button>
+                {AUTH_ENABLED && (
+                    <button
+                        className={`btn btn-access ${client.authUid ? 'linked' : ''}`}
+                        onClick={() => setShowAccessModal(true)}
+                        disabled={loading}
+                        title={client.authUid ? `Tiene acceso (${client.email})` : 'Crear acceso para el cliente'}
+                    >
+                        <FaKey />
+                        <span className="btn-label">Acceso</span>
+                    </button>
+                )}
                 <button
                     className="btn btn-delete"
                     onClick={() => setShowDeleteModal(true)}
@@ -95,6 +109,8 @@ const Buttons = ({ client, onClientUpdated }) => {
                     <span className="btn-label">Eliminar</span>
                 </button>
             </div>
+
+            {showAccessModal && <AccessModal client={client} onClose={() => setShowAccessModal(false)} />}
 
             {/* Modal de edición */}
             {showEditModal && createPortal(

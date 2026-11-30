@@ -8,7 +8,8 @@ import {
   doc,
   Timestamp
 } from "firebase/firestore"
-import { db } from "../services/DataBase/database"
+import { db, createClientAccount } from "../services/DataBase/database"
+import { getEstadoSuscripcion } from "../utils/subscription"
 
 export const ClientContext = createContext()
 
@@ -80,6 +81,7 @@ export const ClientProvider = ({ children }) => {
         apellido: nuevoCliente.apellido.trim(),
         dni: nuevoCliente.dni.trim(),
         disciplina: nuevoCliente.disciplina || '',
+        rutinaId: nuevoCliente.rutinaId || '',
         // Convertir fechas a Timestamp de Firebase
         fechaInicio: Timestamp.fromDate(fechaInicio),
         fechaFin: Timestamp.fromDate(fechaFin),
@@ -99,6 +101,7 @@ export const ClientProvider = ({ children }) => {
         apellido: nuevoCliente.apellido.trim(),
         dni: nuevoCliente.dni.trim(),
         disciplina: nuevoCliente.disciplina || '',
+        rutinaId: nuevoCliente.rutinaId || '',
         fechaInicio: fechaInicio.toISOString().split('T')[0],
         fechaFin: fechaFin.toISOString().split('T')[0],
         fechaCreacion: new Date().toISOString().split('T')[0],
@@ -367,29 +370,28 @@ export const ClientProvider = ({ children }) => {
   }
 
   // Función simple para checkear estado (sin async)
-  const getEstadoSuscripcion = (fechaFinString) => {
-    if (!fechaFinString) return 'normal'
+  // El cálculo del estado (vencido / por vencer) está en utils/subscription.js,
+  // compartido con la vista del cliente.
 
-    // Crear fechas asegurando que sean objetos Date válidos
-    const hoy = new Date()
-    // Normalizar hoy al inicio del día para comparaciones más precisas
-    hoy.setHours(0, 0, 0, 0)
-
-    const fechaFin = new Date(fechaFinString)
-    // Normalizar fecha fin (asumiendo que viene como YYYY-MM-DD, esto le da hora 00:00 UTC, 
-    // pero al convertir a local puede variar. Mejor tratar como string fecha puro o ajustar zona horaria
-    // Para simplificar, comparamos timestamps de días
-
-    if (isNaN(fechaFin.getTime())) return 'normal'
-
-    // Ajustar fecha fin para que sea inclusiva (fin del día) o inicio
-    // Para simplificar: calculamos diferencia en días
-    const diffTime = fechaFin - hoy
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-    if (diffDays < 0) return 'vencido'
-    if (diffDays <= 5) return 'por-vencer'
-    return 'normal'
+  // Crea la cuenta (email + contraseña) de un cliente y la vincula a su ficha
+  const crearAcceso = async (id, email, password) => {
+    try {
+      setError(null)
+      const emailLimpio = email.trim().toLowerCase()
+      const authUid = await createClientAccount(emailLimpio, password)
+      await updateDoc(doc(db, "usuarios", id), { email: emailLimpio, authUid, fechaActualizacion: Timestamp.now() })
+      setClients(prev => prev.map(c => (c.id === id ? { ...c, email: emailLimpio, authUid } : c)))
+      return { success: true }
+    } catch (error) {
+      console.error("Error al crear acceso:", error)
+      const mensajes = {
+        'auth/email-already-in-use': 'Ese email ya tiene una cuenta. Usá otro email.',
+        'auth/invalid-email': 'El email no es válido.',
+        'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+        'auth/operation-not-allowed': 'El acceso con email y contraseña no está habilitado en Firebase.',
+      }
+      return { success: false, message: mensajes[error.code] || 'No se pudo crear el acceso.' }
+    }
   }
 
   return (
@@ -411,7 +413,8 @@ export const ClientProvider = ({ children }) => {
         buscarClientes,
         extenderSuscripcion,
         extenderDesdeUltimaFecha,
-        getEstadoSuscripcion
+        getEstadoSuscripcion,
+        crearAcceso
       }}
     >
       {children}

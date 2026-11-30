@@ -1,6 +1,7 @@
 // components/Buscador/Buscador.jsx
 import { useState, useRef, useEffect } from 'react'
 import './Search.css'
+import StatusSelect from './StatusSelect'
 
 const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange }) => {
   const [termino, setTermino] = useState("")
@@ -20,12 +21,6 @@ const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange }) => {
     timeoutRef.current = setTimeout(() => {
       onBuscar(nuevoTermino.trim())
     }, 300)
-  }
-
-  const handleEstadoChange = (e) => {
-    if (onFilterChange) {
-      onFilterChange(e.target.value)
-    }
   }
 
   const handleKeyDown = (e) => {
@@ -54,16 +49,7 @@ const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange }) => {
   return (
     <div className="barra-busqueda">
       <div className="buscador-container">
-        <select
-          className="filtro-estado"
-          value={filtroEstado}
-          onChange={handleEstadoChange}
-        >
-          <option value="todos">Todos los estados</option>
-          <option value="activos">Activos</option>
-          <option value="por-vencer">Por Vencer</option>
-          <option value="vencidos">Vencidos</option>
-        </select>
+        <StatusSelect value={filtroEstado} onChange={onFilterChange} />
 
         <div className="buscador-input-wrapper">
           {/* Ícono de búsqueda con SVG */}

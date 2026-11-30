@@ -1,11 +1,80 @@
+:root {
+  --bg-900: #06131c;
+  --bg-800: #0a1c28;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-strong: #0f2231;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #f1f5f9;
+  --text-muted: #9fb0c0;
+  --lime: #b4f03c;
+  --lime-dark: #8fd11f;
+  --cyan: #22d3ee;
+  --blue: #1d8fe1;
+  --green: #22b34a;
+  --red: #e5383b;
+  --yellow: #facc15;
+  --radius: 14px;
+  --font: 'Segoe UI', 'Inter', system-ui, -apple-system, Roboto, sans-serif;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  background-color: #05151f;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background-color: var(--bg-900);
+  background-image:
+    radial-gradient(1100px 480px at 90% -10%, rgba(34, 211, 238, 0.10), transparent 60%),
+    radial-gradient(900px 420px at -10% 110%, rgba(34, 211, 238, 0.09), transparent 60%),
+    linear-gradient(180deg, var(--bg-900) 0%, var(--bg-800) 100%);
+  background-attachment: fixed;
+}
+
+/* Ondas decorativas al pie de la página */
+body::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 180px;
+  pointer-events: none;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 180' preserveAspectRatio='none'%3E%3Cpath d='M0 120 C 240 40 480 40 720 110 S 1200 170 1440 80 L1440 180 L0 180 Z' fill='%2322d3ee' fill-opacity='0.06'/%3E%3Cpath d='M0 150 C 300 90 520 120 760 150 S 1180 110 1440 140 L1440 180 L0 180 Z' fill='%2322d3ee' fill-opacity='0.08'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 svg,
 i {
   background-color: transparent;
+}
+
+/* Campos de fecha: calendario desplegable oscuro e ícono en blanco puro.
+   brightness(0) lo pasa a negro e invert(1) a blanco, sea cual sea el color original */
+input[type="date"] {
+  color-scheme: dark;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+  cursor: pointer;
 }

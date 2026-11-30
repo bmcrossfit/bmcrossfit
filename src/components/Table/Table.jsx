@@ -5,6 +5,8 @@ import Td from '../Td/Td'
 import Buttons from '../Buttons/Buttons'
 import { useContext, useEffect, useMemo, useState } from "react"
 import { ClientContext } from "../../context/ClientContext"
+import { FaAngleDoubleLeft, FaAngleLeft, FaAngleRight, FaAngleDoubleRight } from "react-icons/fa"
+import { formatearFecha } from "../../utils/subscription"
 
 const Table = ({
   terminoBusqueda,
@@ -29,21 +31,8 @@ const Table = ({
     return estaBuscando ? clientesFiltrados : clients
   }, [clients, estaBuscando, clientesFiltrados])
 
-  // Resto de las funciones...
-  const formatearFecha = (fechaString) => {
-    if (!fechaString) return ''
-    try {
-      const fecha = new Date(fechaString)
-      if (isNaN(fecha.getTime())) return ''
-      const dia = String(fecha.getDate()).padStart(2, '0')
-      const mes = String(fecha.getMonth() + 1).padStart(2, '0')
-      const año = fecha.getFullYear()
-      return `${dia}-${mes}-${año}`
-    } catch (error) {
-      console.error('Error formateando fecha:', error)
-      return ''
-    }
-  }
+  // formatearFecha lee 'YYYY-MM-DD' como texto: con new Date() se interpretaba en UTC
+  // y en Argentina (UTC-3) mostraba el día anterior
 
 
 
@@ -154,7 +143,7 @@ const Table = ({
 
           <div className="info-paginacion">
             <span>
-              Mostrando {indicePrimerCliente + 1} - {Math.min(indiceUltimoCliente, ordenarClientes.length)} de {ordenarClientes.length} cliente{ordenarClientes.length !== 1 ? 's' : ''}
+              Mostrando {ordenarClientes.length === 0 ? 0 : indicePrimerCliente + 1} - {Math.min(indiceUltimoCliente, ordenarClientes.length)} de {ordenarClientes.length} cliente{ordenarClientes.length !== 1 ? 's' : ''}
               {estaBuscando && " (filtrados)"}
             </span>
           </div>
@@ -162,7 +151,7 @@ const Table = ({
       </div>
 
       {/* VISTA ESCRITORIO (> 920px) */}
-      <div className="desktop-table-view">
+      <div className="desktop-table-view table-card">
         <table className='table'>
           <thead>
             <Tr>
@@ -302,15 +291,17 @@ const Table = ({
                 className="btn-paginacion"
                 onClick={() => cambiarPagina(1)}
                 disabled={paginaActual === 1}
+                aria-label="Primera página"
               >
-                ««
+                <FaAngleDoubleLeft />
               </button>
               <button
                 className="btn-paginacion"
                 onClick={() => cambiarPagina(paginaActual - 1)}
                 disabled={paginaActual === 1}
+                aria-label="Página anterior"
               >
-                «
+                <FaAngleLeft />
               </button>
 
               {generarNumerosPagina().map((numero, index) => (
@@ -328,20 +319,18 @@ const Table = ({
                 className="btn-paginacion"
                 onClick={() => cambiarPagina(paginaActual + 1)}
                 disabled={paginaActual === totalPaginas}
+                aria-label="Página siguiente"
               >
-                »
+                <FaAngleRight />
               </button>
               <button
                 className="btn-paginacion"
                 onClick={() => cambiarPagina(totalPaginas)}
                 disabled={paginaActual === totalPaginas}
+                aria-label="Última página"
               >
-                »»
+                <FaAngleDoubleRight />
               </button>
-            </div>
-
-            <div className="info-pagina-actual">
-              <span>Página {paginaActual} de {totalPaginas}</span>
             </div>
           </div>
         </div>

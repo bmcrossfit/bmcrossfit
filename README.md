@@ -1,17 +1,58 @@
-# React + Vite
+# BM-Fitness
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Panel de gestión de clientes y rutinas para el gimnasio, con acceso para clientes.
+React 19 + Vite + Firebase (Firestore y Authentication).
 
-Currently, two official plugins are available:
+## Puesta en marcha
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. Crear `.env` en la raíz con los datos de la app web de Firebase:
 
-## React Compiler
+   ```env
+   VITE_FIREBASE_API_KEY=
+   VITE_FIREBASE_AUTH_DOMAIN=
+   VITE_FIREBASE_PROJECT_ID=
+   VITE_FIREBASE_STORAGE_BUCKET=
+   VITE_FIREBASE_MESSAGING_SENDER_ID=
+   VITE_FIREBASE_APP_ID=
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2. `npm install` y `npm run dev`.
 
-## Expanding the ESLint configuration
+## Roles y acceso
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-# bmcrossfit
+La app tiene dos vistas según quién inicia sesión:
+
+| Rol | Cómo se reconoce | Qué ve |
+|---|---|---|
+| **Admin** | Existe el documento `admins/{uid}` | El panel completo: clientes, rutinas, catálogo |
+| **Cliente** | Su ficha en `usuarios` tiene `authUid` = su uid | Su vencimiento y su rutina asignada |
+
+### Configuración inicial (una sola vez, en la consola de Firebase)
+
+Hacelo **en este orden**: si publicás las reglas antes de crear el admin, nadie va a poder entrar al panel.
+
+1. **Habilitar el login con email**: *Authentication → Sign-in method → Correo electrónico/contraseña → Habilitar*.
+2. **Crear la cuenta del admin**: *Authentication → Users → Add user* (email y contraseña). Copiá el **User UID** que aparece en la lista.
+3. **Marcarla como admin**: *Firestore Database → Iniciar colección* `admins` → ID del documento = el **User UID** copiado → agregá un campo cualquiera, por ejemplo `nombre: "Tu nombre"` (string).
+4. **Publicar las reglas**: *Firestore Database → Reglas* → pegá el contenido de [`firestore.rules`](firestore.rules) → *Publicar*.
+5. Entrá a la app con la cuenta del admin.
+
+Para sumar otro admin, repetí los pasos 2 y 3.
+
+### Dar acceso a un cliente
+
+En la tabla de clientes, botón **Acceso** → email del cliente + contraseña inicial (se sugiere una) → **Crear acceso**. Pasale los datos al cliente; puede cambiar la contraseña desde su cuenta.
+El botón queda en verde cuando el cliente ya tiene acceso; desde ahí se le puede mandar un correo para restablecer la contraseña.
+
+La rutina que ve el cliente se elige en **Editar** (o al crearlo) → *Rutina asignada*.
+
+### Datos que agrega este módulo
+
+- `usuarios/{id}`: `email`, `authUid`, `rutinaId` (todos opcionales; las fichas viejas siguen funcionando).
+- `admins/{uid}`: colección nueva, un documento por admin.
+
+### Limitaciones conocidas
+
+- **Borrar un cliente no borra su cuenta de acceso.** La cuenta queda sin ficha y, si alguien entra con ella, ve "Cuenta sin acceso". Para borrarla: *Authentication → Users*.
+- **Rutinas**: cualquier usuario logueado puede leer cualquier rutina (no solo la suya). Restringirlo requiere una colección extra con la asignación cliente → rutina.
+- El admin no puede ver ni cambiar la contraseña de un cliente; solo enviarle un correo de restablecimiento.

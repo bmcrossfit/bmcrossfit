@@ -1,80 +1,83 @@
 /* Buttons.css */
 .buttons-container {
   display: flex;
-  gap: 6px;
-  /* Estilos para filas según estado */
-  /* (Removed inline editing styles) */
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .btn {
-  padding: 8px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  height: 34px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
-  gap: 8px;
-  /* Add gap globally for icon + label */
+  gap: 6px;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.15s;
 }
 
-/* ... (colors remain same but can be tweaked if needed, keeping simple matching for now) ... */
-/* Botones principales */
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn-edit {
-  background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
-  color: white;
+  background: linear-gradient(180deg, #2b9bf0 0%, #1478c8 100%);
 }
 
 .btn-extend {
-  background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
-  color: white;
-  padding: 8px 12px;
-  /* A bit wider for text */
+  background: linear-gradient(180deg, #2fc35a 0%, #1f9a43 100%);
+}
+
+.btn-access {
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+}
+
+.btn-access.linked {
+  border-color: rgba(180, 240, 60, 0.6);
+  color: var(--lime);
 }
 
 .btn-delete {
-  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
-  color: white;
+  background: linear-gradient(180deg, #ef4444 0%, #c81e1e 100%);
 }
 
-/* Responsive */
-@media (max-width: 1200px) {
+.btn-label {
+  font-size: 13px;
+}
+
+@media (max-width: 1200px) and (min-width: 921px) {
   .buttons-container {
-    flex-direction: row;
-    /* Keep row even on smaller screens if possible, or wrap */
     flex-wrap: wrap;
   }
 }
 
-.btn-label {
-  display: inline-block;
-  font-size: 0.9rem;
-  background-color: transparent;
-}
-
-/* Mobile/Tablet Card View Styles (< 920px matching Table.css) */
+/* Vista de tarjetas (< 920px, igual que Table.css) */
 @media (max-width: 920px) {
+  /* Botones parejos; con 4 (Acceso) siguen entrando en un iPhone */
   .buttons-container {
     width: 100%;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 8px;
   }
 
   .btn {
     flex: 1;
-    /* Equal width for all buttons */
-    padding: 10px;
-    height: auto;
-    /* Adjust height */
-    display: flex;
-    justify-content: center;
-    gap: 8px;
+    height: 40px;
+    font-size: 14px;
   }
-
-  /* .btn-label styles inherited from global */
 }

@@ -1,17 +1,44 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import './Routines.css'
 
-const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message }) => {
-    if (!isOpen) return null
+/**
+ * Diálogo de confirmación dentro del gestor de rutinas.
+ * dialog = { title, message, actions: [{ label, variant: 'primary'|'danger'|'ghost', onClick }] }
+ */
+const ConfirmationModal = ({ dialog, onClose }) => {
+    const lastBtn = useRef(null)
+
+    useEffect(() => {
+        if (!dialog) return
+        lastBtn.current?.focus()
+        const onKey = (e) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation()
+                onClose()
+            }
+        }
+        window.addEventListener('keydown', onKey, true)
+        return () => window.removeEventListener('keydown', onKey, true)
+    }, [dialog, onClose])
+
+    if (!dialog) return null
 
     return (
-        <div className="mini-modal-overlay" onClick={onClose}>
-            <div className="mini-modal confirmation-modal" onClick={e => e.stopPropagation()}>
-                <h4 style={{ color: '#fff', backgroundColor: 'transparent' }}>{title}</h4>
-                <p className="modal-message">{message}</p>
-                <div className="modal-actions">
-                    <button onClick={onClose} className="cancel-btn">Cancelar</button>
-                    <button onClick={onConfirm} className="delete-confirm-btn">Eliminar</button>
+        <div className="rm-dialog-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+            <div className="rm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="rm-dialog-title">
+                <h3 id="rm-dialog-title">{dialog.title}</h3>
+                {dialog.message && <p>{dialog.message}</p>}
+                <div className="rm-dialog-actions">
+                    {dialog.actions.map((a, i) => (
+                        <button
+                            key={a.label}
+                            ref={i === dialog.actions.length - 1 ? lastBtn : null}
+                            className={`rm-btn rm-btn-${a.variant || 'ghost'}`}
+                            onClick={a.onClick}
+                        >
+                            {a.label}
+                        </button>
+                    ))}
                 </div>
             </div>
         </div>

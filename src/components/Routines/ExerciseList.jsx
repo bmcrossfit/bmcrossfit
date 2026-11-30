@@ -1,93 +1,156 @@
-import React, { useState, useContext } from 'react'
+import React, { useState, useContext, useMemo } from 'react'
 import { RoutineContext } from '../../context/RoutineContext'
-import ConfirmationModal from './ConfirmationModal'
-import { FaTrash, FaPlus } from 'react-icons/fa'
+import { DAY_KEYS, exerciseIdsOf } from '../../context/routineConstants'
+import { FaTrash, FaPlus, FaSearch, FaDumbbell } from 'react-icons/fa'
+import { normalizeText, plural } from './utils'
 import './Routines.css'
 
-const ExerciseList = () => {
-    const { exercises, addExercise, deleteExercise } = useContext(RoutineContext)
-    const [newExercise, setNewExercise] = useState({
-        nombre: '',
-        repeticiones: '',
-        peso: '',
-        tiempo: '',
-        descanso: ''
-    })
-    const [exerciseToDelete, setExerciseToDelete] = useState(null)
+const emptyExercise = { nombre: '', repeticiones: '', peso: '', tiempo: '', descanso: '' }
+
+const ExerciseList = ({ notify, setDialog }) => {
+    const { exercises, savedRoutines, addExercise, deleteExercise, loading } = useContext(RoutineContext)
+    const [newExercise, setNewExercise] = useState(emptyExercise)
+    const [search, setSearch] = useState('')
+
+    // En cuántas rutinas guardadas aparece cada ejercicio
+    const usage = useMemo(() => {
+        const map = {}
+        savedRoutines.forEach(r => {
+            const ids = new Set(DAY_KEYS.flatMap(k => exerciseIdsOf(r.dias?.[k])))
+            ids.forEach(id => { map[id] = (map[id] || 0) + 1 })
+        })
+        return map
+    }, [savedRoutines])
+
+    const filtered = useMemo(() => {
+        const q = normalizeText(search)
+        return exercises.filter(ex => !q || normalizeText(ex.nombre).includes(q))
+    }, [exercises, search])
+
+    const set = (field) => (e) => setNewExercise({ ...newExercise, [field]: e.target.value })
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        if (!newExercise.nombre.trim()) return
-
-        await addExercise(newExercise)
-        setNewExercise({ nombre: '', repeticiones: '', peso: '', tiempo: '', descanso: '' })
+        const nombre = newExercise.nombre.trim()
+        if (!nombre) return
+        if (exercises.some(ex => normalizeText(ex.nombre) === normalizeText(nombre))) {
+            notify(`“${nombre}” ya está en el catálogo`, { type: 'error' })
+            return
+        }
+        const result = await addExercise({ ...newExercise, nombre })
+        if (result.success) {
+            setNewExercise(emptyExercise)
+            notify(`“${nombre}” agregado al catálogo`)
+        } else {
+            notify('No se pudo agregar el ejercicio', { type: 'error' })
+        }
     }
 
-    const handleDeleteClick = (exercise) => {
-        setExerciseToDelete(exercise)
-    }
-
-    const handleConfirmDelete = async () => {
-        if (!exerciseToDelete) return
-
-        await deleteExercise(exerciseToDelete.id)
-        setExerciseToDelete(null)
+    const handleDeleteClick = (ex) => {
+        const used = usage[ex.id] || 0
+        setDialog({
+            title: 'Eliminar ejercicio del catálogo',
+            message: used
+                ? `“${ex.nombre}” se usa en ${plural(used, 'rutina')}. Esas rutinas lo conservan, pero ya no vas a poder agregarlo a rutinas nuevas.`
+                : `¿Eliminar “${ex.nombre}” del catálogo?`,
+            actions: [
+                { label: 'Cancelar', variant: 'ghost', onClick: () => setDialog(null) },
+                {
+                    label: 'Eliminar', variant: 'danger', onClick: async () => {
+                        setDialog(null)
+                        const result = await deleteExercise(ex.id)
+                        notify(result.success ? `“${ex.nombre}” eliminado` : 'No se pudo eliminar', { type: result.success ? 'success' : 'error' })
+                    }
+                },
+            ]
+        })
     }
 
     return (
-        <div className="exercise-list-container">
-            <h3 style={{ color: '#fff' }}>Catálogo de Ejercicios</h3>
+        <div className="rm-catalog">
+            <section className="rm-card">
+                <h3 className="rm-card-title"><FaPlus /> Nuevo ejercicio</h3>
+                <form onSubmit={handleSubmit} className="rm-catalog-form">
+                    <div className="rm-form-group rm-grow">
+                        <label htmlFor="rm-ex-name">Nombre <span className="rm-req">*</span></label>
+                        <input
+                            id="rm-ex-name"
+                            type="text"
+                            placeholder="Ej.: Sentadilla búlgara"
+                            value={newExercise.nombre}
+                            onChange={set('nombre')}
+                            required
+                        />
+                    </div>
+                    <div className="rm-form-group rm-small">
+                        <label htmlFor="rm-ex-reps">Reps sugeridas</label>
+                        <input id="rm-ex-reps" type="text" placeholder="12" value={newExercise.repeticiones} onChange={set('repeticiones')} />
+                    </div>
+                    <div className="rm-form-group rm-small">
+                        <label htmlFor="rm-ex-rest">Descanso</label>
+                        <input id="rm-ex-rest" type="text" placeholder="60 s" value={newExercise.descanso} onChange={set('descanso')} />
+                    </div>
+                    <button type="submit" className="rm-btn rm-btn-primary" disabled={loading || !newExercise.nombre.trim()}>
+                        <FaPlus /> Agregar
+                    </button>
+                </form>
+                <p className="rm-hint">Los valores sugeridos se usan al agregar el ejercicio a una rutina (después se pueden cambiar). También podés crear ejercicios directamente desde la planificación.</p>
+            </section>
 
-            <form onSubmit={handleSubmit} className="add-exercise-form">
-                <input
-                    type="text"
-                    placeholder="Nombre del ejercicio (ej. Sentadillas)"
-                    value={newExercise.nombre}
-                    onChange={(e) => setNewExercise({ ...newExercise, nombre: e.target.value })}
-                    required
-                    className="exercise-input"
-                />
-                <button type="submit" className="add-btn">
-                    <FaPlus /> Agregar
-                </button>
-            </form>
+            <section className="rm-card rm-catalog-list">
+                <div className="rm-catalog-head">
+                    <h3 className="rm-card-title"><FaDumbbell /> Catálogo <span className="rm-count">{exercises.length}</span></h3>
+                    <div className="rm-search">
+                        <FaSearch aria-hidden="true" />
+                        <input
+                            type="search"
+                            placeholder="Buscar ejercicio…"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            aria-label="Buscar ejercicio"
+                        />
+                    </div>
+                </div>
 
-            <div className="exercises-grid">
-                {exercises.length === 0 ? (
-                    <p className="no-data">No hay ejercicios registrados.</p>
+                {filtered.length === 0 ? (
+                    <p className="rm-empty-small">
+                        {exercises.length === 0 ? 'No hay ejercicios registrados.' : 'Ningún ejercicio coincide con la búsqueda.'}
+                    </p>
                 ) : (
-                    exercises.map(ex => (
-                        <div key={ex.id} className="exercise-card">
-                            <div className="exercise-info">
-                                <h4>{ex.nombre}</h4>
-                                <div className="exercise-details">
-                                    {ex.repeticiones && <span>Reps: {ex.repeticiones}</span>}
-                                    {ex.peso && <span>Peso: {ex.peso} Kg</span>}
-                                    {ex.tiempo && <span>Tiempo: {ex.tiempo} seg/min</span>}
-                                    {ex.descanso && <span>Descanso: {ex.descanso} seg/min</span>}
-                                    {/* Retrocompatibilidad */}
-                                    {ex.pesoTiempo && !ex.peso && !ex.tiempo && <span>Otros: {ex.pesoTiempo}</span>}
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => handleDeleteClick(ex)}
-                                className="delete-btn"
-                                title="Eliminar ejercicio"
-                            >
-                                <FaTrash />
-                            </button>
-                        </div>
-                    ))
+                    <ul className="rm-catalog-grid">
+                        {filtered.map(ex => {
+                            const details = [
+                                ex.repeticiones && `${ex.repeticiones} reps`,
+                                ex.descanso && `${ex.descanso} desc.`,
+                                ex.peso && `${ex.peso} kg`,
+                                ex.tiempo && ex.tiempo,
+                                // Retrocompatibilidad con un campo viejo
+                                ex.pesoTiempo && !ex.peso && !ex.tiempo && ex.pesoTiempo,
+                            ].filter(Boolean).join(' · ')
+                            const used = usage[ex.id] || 0
+                            return (
+                                <li key={ex.id} className="rm-catalog-item">
+                                    <div>
+                                        <strong>{ex.nombre}</strong>
+                                        <span className="rm-muted">
+                                            {details || 'Sin valores sugeridos'}
+                                            {used > 0 && ` · en ${plural(used, 'rutina')}`}
+                                        </span>
+                                    </div>
+                                    <button
+                                        onClick={() => handleDeleteClick(ex)}
+                                        className="rm-icon-btn danger"
+                                        title="Eliminar ejercicio"
+                                        aria-label={`Eliminar ${ex.nombre}`}
+                                    >
+                                        <FaTrash />
+                                    </button>
+                                </li>
+                            )
+                        })}
+                    </ul>
                 )}
-            </div>
-
-            <ConfirmationModal
-                isOpen={!!exerciseToDelete}
-                onClose={() => setExerciseToDelete(null)}
-                onConfirm={handleConfirmDelete}
-                title="Eliminar Ejercicio"
-                message={`¿Estás seguro que deseas eliminar el ejercicio "${exerciseToDelete?.nombre}"?`}
-            />
+            </section>
         </div>
     )
 }

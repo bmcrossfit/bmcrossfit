@@ -1,26 +1,31 @@
 import React, { useState, useContext } from 'react'
 import { ClientContext } from '../../context/ClientContext'
 import './AddClient.css'
+import RoutineSelect from '../RoutineSelect/RoutineSelect'
+import { FaUser, FaIdCard, FaDumbbell, FaRegCalendarAlt, FaInfoCircle, FaUserPlus, FaBroom, FaTimes } from 'react-icons/fa'
+
+// Fecha actual en formato YYYY-MM-DD (hora local)
+const getTodayDate = () => {
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, '0')
+    const day = String(today.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+}
+
+const emptyForm = () => ({
+    nombre: '',
+    apellido: '',
+    dni: '',
+    disciplina: '',
+    fechaInicio: getTodayDate(),
+    fechaFin: '',
+    rutinaId: ''
+})
 
 const AddClient = ({ onSuccess, onClose }) => {
     const { agregarCliente } = useContext(ClientContext)
-    // Función auxiliar para obtener fecha actual (YYYY-MM-DD)
-    const getTodayDate = () => {
-        const today = new Date()
-        const year = today.getFullYear()
-        const month = String(today.getMonth() + 1).padStart(2, '0')
-        const day = String(today.getDate()).padStart(2, '0')
-        return `${year}-${month}-${day}`
-    }
-
-    const [formData, setFormData] = useState({
-        nombre: '',
-        apellido: '',
-        dni: '',
-        disciplina: '',
-        fechaInicio: getTodayDate(),
-        fechaFin: ''
-    })
+    const [formData, setFormData] = useState(emptyForm)
     const [loading, setLoading] = useState(false)
 
     const handleChange = (e) => {
@@ -63,31 +68,16 @@ const AddClient = ({ onSuccess, onClose }) => {
             dni: formData.dni.trim(),
             disciplina: formData.disciplina || '',
             fechaInicio: formData.fechaInicio || '',
-            fechaFin: fechaFin || ''
+            fechaFin: fechaFin || '',
+            rutinaId: formData.rutinaId || ''
         }
 
         const resultado = await agregarCliente(nuevoCliente)
 
         if (resultado.success) {
-            // Reset form
-            setFormData({
-                nombre: '',
-                apellido: '',
-                dni: '',
-                disciplina: '',
-                fechaInicio: getTodayDate(),
-                fechaFin: ''
-            })
-
-            // Notificar al componente padre
-            if (onSuccess) {
-                onSuccess(resultado)
-            }
-
-            // Cerrar modal automáticamente después de éxito
-            if (onClose) {
-                onClose()
-            }
+            setFormData(emptyForm())
+            if (onSuccess) onSuccess(resultado)
+            if (onClose) onClose()
         } else {
             alert(`Error: ${resultado.message}`)
         }
@@ -96,20 +86,11 @@ const AddClient = ({ onSuccess, onClose }) => {
     }
 
     const handleReset = () => {
-        setFormData({
-            nombre: '',
-            apellido: '',
-            dni: '',
-            disciplina: '',
-            fechaInicio: getTodayDate(),
-            fechaFin: ''
-        })
+        setFormData(emptyForm())
     }
 
     const handleCancel = () => {
-        if (onClose) {
-            onClose()
-        }
+        if (onClose) onClose()
     }
 
     return (
@@ -117,124 +98,146 @@ const AddClient = ({ onSuccess, onClose }) => {
             <form onSubmit={handleSubmit} className="cliente-form">
                 <div className="form-row">
                     <div className="form-group">
-                        <label htmlFor="nombre">Nombre <span style={{ color: '#ff0000' }}>*</span></label>
-                        <input
-                            type="text"
-                            id="nombre"
-                            name="nombre"
-                            value={formData.nombre}
-                            onChange={handleChange}
-                            required
-                            placeholder="Ingrese nombre"
-                            disabled={loading}
-                        />
+                        <label htmlFor="nombre">Nombre <span className="required">*</span></label>
+                        <div className="input-icon">
+                            <FaUser />
+                            <input
+                                type="text"
+                                id="nombre"
+                                name="nombre"
+                                value={formData.nombre}
+                                onChange={handleChange}
+                                required
+                                placeholder="Ingrese nombre"
+                                disabled={loading}
+                            />
+                        </div>
                     </div>
 
                     <div className="form-group">
-                        <label htmlFor="apellido">Apellido <span style={{ color: '#ff0000' }}>*</span></label>
-                        <input
-                            type="text"
-                            id="apellido"
-                            name="apellido"
-                            value={formData.apellido}
-                            onChange={handleChange}
-                            required
-                            placeholder="Ingrese apellido"
-                            disabled={loading}
-                        />
-                    </div>
-                </div>
-
-                <div className="form-row">
-                    <div className="form-group">
-                        <label htmlFor="dni">DNI <span style={{ color: '#ff0000' }}>*</span></label>
-                        <input
-                            type="text"
-                            id="dni"
-                            name="dni"
-                            value={formData.dni}
-                            onChange={handleChange}
-                            required
-                            placeholder="Ingrese DNI"
-                            pattern="\d*"
-                            title="Solo se permiten números"
-                            disabled={loading}
-                        />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="disciplina">Disciplina <span style={{ color: '#ff0000' }}>*</span></label>
-                        <select
-                            id="disciplina"
-                            name="disciplina"
-                            value={formData.disciplina}
-                            onChange={handleChange}
-                            disabled={loading}
-                        >
-                            <option value="">Seleccione disciplina</option>
-                            <option value="Musculación">Musculación</option>
-                            <option value="Crossfit">Crossfit</option>
-                            <option value="Funcional">Funcional</option>
-                        </select>
+                        <label htmlFor="apellido">Apellido <span className="required">*</span></label>
+                        <div className="input-icon">
+                            <FaUser />
+                            <input
+                                type="text"
+                                id="apellido"
+                                name="apellido"
+                                value={formData.apellido}
+                                onChange={handleChange}
+                                required
+                                placeholder="Ingrese apellido"
+                                disabled={loading}
+                            />
+                        </div>
                     </div>
                 </div>
 
                 <div className="form-row">
                     <div className="form-group">
-                        <label htmlFor="fechaInicio">Fecha de Inicio <span style={{ color: '#ff0000' }}>*</span></label>
-                        <input
-                            type="date"
-                            id="fechaInicio"
-                            name="fechaInicio"
-                            value={formData.fechaInicio}
-                            onChange={handleChange}
-                            disabled={loading}
-                        />
+                        <label htmlFor="dni">DNI <span className="required">*</span></label>
+                        <div className="input-icon">
+                            <FaIdCard />
+                            <input
+                                type="text"
+                                id="dni"
+                                name="dni"
+                                value={formData.dni}
+                                onChange={handleChange}
+                                required
+                                placeholder="Ingrese DNI"
+                                pattern="\d*"
+                                inputMode="numeric"
+                                title="Solo se permiten números"
+                                disabled={loading}
+                            />
+                        </div>
                     </div>
 
                     <div className="form-group">
-                        <label htmlFor="fechaFin">Fecha de Fin (opcional)</label>
-                        <input
-                            type="date"
-                            id="fechaFin"
-                            name="fechaFin"
-                            value={formData.fechaFin}
+                        <label htmlFor="disciplina">Disciplina <span className="required">*</span></label>
+                        <div className="input-icon">
+                            <FaDumbbell />
+                            <select
+                                id="disciplina"
+                                name="disciplina"
+                                value={formData.disciplina}
+                                onChange={handleChange}
+                                disabled={loading}
+                            >
+                                <option value="">Seleccione disciplina</option>
+                                <option value="Musculación">Musculación</option>
+                                <option value="Crossfit">Crossfit</option>
+                                <option value="Funcional">Funcional</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="form-row">
+                    <div className="form-group">
+                        <label htmlFor="fechaInicio">Fecha de Inicio <span className="required">*</span></label>
+                        <div className="input-icon">
+                            <FaRegCalendarAlt />
+                            <input
+                                type="date"
+                                id="fechaInicio"
+                                name="fechaInicio"
+                                value={formData.fechaInicio}
+                                onChange={handleChange}
+                                disabled={loading}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="form-group">
+                        <label htmlFor="fechaFin">Fecha de Fin <span className="optional">(opcional)</span></label>
+                        <div className="input-icon">
+                            <FaRegCalendarAlt />
+                            <input
+                                type="date"
+                                id="fechaFin"
+                                name="fechaFin"
+                                value={formData.fechaFin}
+                                onChange={handleChange}
+                                disabled={loading}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="form-row form-row-single">
+                    <div className="form-group">
+                        <label htmlFor="rutinaId">Rutina <span className="optional">(opcional)</span></label>
+                        <RoutineSelect
+                            value={formData.rutinaId}
                             onChange={handleChange}
+                            disciplina={formData.disciplina}
                             disabled={loading}
-                            placeholder="Se calculará automáticamente"
                         />
+                    </div>
+                </div>
+
+                <div className="form-info">
+                    <FaInfoCircle className="form-info-icon" />
+                    <div>
+                        <p className="form-info-title"><span className="required">*</span> Campos obligatorios</p>
+                        <p>La fecha de fin se calculará automáticamente 30 días después de la fecha de inicio si no se especifica.</p>
                     </div>
                 </div>
 
                 <div className="form-actions">
-                    <button
-                        type="submit"
-                        className="btn-submit"
-                        disabled={loading}
-                    >
+                    <button type="submit" className="btn-submit" disabled={loading}>
+                        <FaUserPlus />
                         {loading ? 'Agregando...' : 'Agregar Cliente'}
                     </button>
-                    <button
-                        type="button"
-                        className="btn-reset"
-                        onClick={handleReset}
-                        disabled={loading}
-                    >
+                    <button type="button" className="btn-reset" onClick={handleReset} disabled={loading}>
+                        <FaBroom />
                         Limpiar
                     </button>
-                    <button
-                        type="button"
-                        className="btn-cancel"
-                        onClick={handleCancel}
-                        disabled={loading}
-                    >
+                    <button type="button" className="btn-cancel" onClick={handleCancel} disabled={loading}>
+                        <FaTimes />
                         Cancelar
                     </button>
-                </div>
-
-                <div className="form-info">
-                    <p><small>* Campos obligatorios</small></p>
-                    <p><small>La fecha de fin se calculará automáticamente 30 días después de la fecha de inicio si no se especifica.</small></p>
                 </div>
             </form>
         </div>

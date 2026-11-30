@@ -1,354 +1,308 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { RoutineContext } from '../../context/RoutineContext'
-import ConfirmationModal from './ConfirmationModal'
-import { FaPlus, FaTrash, FaChevronDown, FaChevronUp } from 'react-icons/fa'
+import { DAYS, DAY_KEYS, DISCIPLINES, countExercises } from '../../context/routineConstants'
+import RoutineSidebar from './RoutineSidebar'
+import DayStrip from './DayStrip'
+import DayEditor from './DayEditor'
+import {
+    FaPen, FaDumbbell, FaRegCalendarAlt, FaListUl, FaInfoCircle, FaTrash,
+    FaSave, FaCheck, FaCircle, FaBars, FaRegClipboard, FaRegFileAlt
+} from 'react-icons/fa'
+import { plural } from './utils'
 import './Routines.css'
-import NotificationModal from './NotificationModal'
 
-const WeeklyView = () => {
+const firstActiveDay = (dias = {}) => DAY_KEYS.find(k => dias[k]?.length) || DAY_KEYS[0]
+
+const WeeklyView = ({ onSave, guard, notify, setDialog, onOpenCatalog }) => {
     const {
         currentRoutine,
         savedRoutines,
-        exercises,
-        updateCurrentRoutineDay,
+        activeDays,
+        isDirty,
+        loading,
         updateCurrentRoutineMeta,
+        updateCurrentRoutineDay,
+        setDayActive,
         loadRoutineToEdit,
         clearCurrentRoutine,
-        saveRoutine,
         deleteRoutine
     } = useContext(RoutineContext)
 
-    const [selectedDay, setSelectedDay] = useState(null)
-    const [selectedExerciseId, setSelectedExerciseId] = useState('')
-    const [showDeleteModal, setShowDeleteModal] = useState(false)
+    const [selectedDay, setSelectedDay] = useState(() => firstActiveDay(currentRoutine.dias))
+    const [nameError, setNameError] = useState(false)
+    const [showSidebar, setShowSidebar] = useState(false) // solo en pantallas chicas
+    const [focusPicker, setFocusPicker] = useState(0)
+    const nameRef = useRef(null)
+    const pickerRef = useRef(null)
+    const mainRef = useRef(null)
 
-    const [expandedItem, setExpandedItem] = useState(null)
+    const isNew = !currentRoutine.id
+    const totalExercises = DAY_KEYS.reduce((acc, k) => acc + countExercises(currentRoutine.dias[k]), 0)
+    const emptyActiveDay = DAYS.find(d => activeDays.includes(d.key) && !countExercises(currentRoutine.dias[d.key]))
 
-
-    // Filtros locales para el selector
-    const [selectedDiscipline, setSelectedDiscipline] = useState('Funcional')
-
-    const days = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes']
-    const disciplines = ['Funcional', 'Musculación', 'Crossfit']
-
-    const toggleExpand = (day, index) => {
-        const key = `${day}-${index}`
-        setExpandedItem(prev => (prev === key ? null : key))
-    }
-
-
-
-    // Manejar cambio de disciplina en el filtro principal
-    const handleDisciplineChange = (e) => {
-        const newDiscipline = e.target.value
-        setSelectedDiscipline(newDiscipline)
-        // Limpiamos la rutina actual para empezar de cero en la nueva disciplina
-        clearCurrentRoutine(newDiscipline)
-    }
-
-    // Manejar selección de rutina existente
-    const handleRoutineSelect = (e) => {
-        const routineId = e.target.value
-        if (routineId === 'new') {
-            clearCurrentRoutine(selectedDiscipline)
-        } else {
-            loadRoutineToEdit(routineId)
+    // Llevar el foco al buscador de ejercicios cuando se pide "Agregar" desde un día
+    useEffect(() => {
+        if (focusPicker) {
+            pickerRef.current?.focus()
+            pickerRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
         }
-    }
+    }, [focusPicker])
 
-    const [notification, setNotification] = useState({
-        isOpen: false,
-        type: 'success',
-        title: '',
-        message: ''
+    // ---------- Pasos (indicador de progreso, no bloquea la navegación) ----------
+    const steps = useMemo(() => {
+        const s1 = Boolean(currentRoutine.nombre.trim()) && activeDays.length > 0
+        const s2 = totalExercises > 0 && !emptyActiveDay
+        const s3 = !isNew && !isDirty
+        return [
+            { label: 'Configurar rutina', done: s1 },
+            { label: 'Asignar ejercicios', done: s2 },
+            { label: 'Guardar', done: s3 },
+        ]
+    }, [currentRoutine.nombre, activeDays.length, totalExercises, emptyActiveDay, isNew, isDirty])
+    const currentStep = steps.findIndex(s => !s.done)
+
+    const nextHint = (() => {
+        if (!currentRoutine.nombre.trim()) return 'Escribí un nombre para la rutina.'
+        if (activeDays.length === 0) return 'Elegí los días de entrenamiento con el interruptor de cada día.'
+        if (emptyActiveDay) return `Agregá ejercicios al ${emptyActiveDay.label.toLowerCase()}.`
+        if (isNew || isDirty) return 'Todo listo: guardá la rutina (también con Ctrl + S).'
+        return 'Rutina guardada. Podés seguir editándola cuando quieras.'
+    })()
+
+    // ---------- Acciones ----------
+    const handleNew = () => guard(() => {
+        clearCurrentRoutine(currentRoutine.disciplina)
+        setSelectedDay(DAY_KEYS[0])
+        setNameError(false)
+        setShowSidebar(false)
+        mainRef.current?.scrollTo({ top: 0 })
+        setTimeout(() => nameRef.current?.focus(), 0)
     })
 
-    const handleSave = async () => {
-        const result = await saveRoutine()
-        if (result.success) {
-            setNotification({
-                isOpen: true,
-                type: 'success',
-                title: '¡Éxito!',
-                message: 'Rutina guardada correctamente'
-            })
+    const handleSelectRoutine = (id) => {
+        if (id === currentRoutine.id) {
+            setShowSidebar(false)
+            return
+        }
+        guard(() => {
+            loadRoutineToEdit(id)
+            const r = savedRoutines.find(x => x.id === id)
+            setSelectedDay(firstActiveDay(r?.dias))
+            setNameError(false)
+            setShowSidebar(false)
+            mainRef.current?.scrollTo({ top: 0 })
+        })
+    }
+
+    const handleToggleDay = (day) => {
+        const label = DAYS.find(d => d.key === day).label
+        if (activeDays.includes(day)) {
+            const removed = setDayActive(day, false)
+            if (removed.length) {
+                notify(`${label} quedó como descanso (${plural(countExercises(removed), 'ejercicio')} quitado${countExercises(removed) === 1 ? '' : 's'})`, {
+                    type: 'info',
+                    action: { label: 'Deshacer', onClick: () => updateCurrentRoutineDay(day, removed) }
+                })
+            }
         } else {
-            setNotification({
-                isOpen: true,
-                type: 'error',
-                title: 'Error',
-                message: 'Error al guardar: ' + result.error
-            })
+            setDayActive(day, true)
+            setSelectedDay(day)
         }
     }
 
-    const closeNotification = () => {
-        setNotification(prev => ({ ...prev, isOpen: false }))
+    const handleAddToDay = (day) => {
+        setSelectedDay(day)
+        setFocusPicker(n => n + 1)
     }
 
-    const handleDeleteClick = () => {
-        if (currentRoutine.id) {
-            setShowDeleteModal(true)
+    const handleSave = async () => {
+        if (!currentRoutine.nombre.trim()) {
+            setNameError(true)
+            nameRef.current?.focus()
+            notify('Poné un nombre a la rutina antes de guardar', { type: 'error' })
+            return
         }
-    }
-
-    const handleConfirmDelete = async () => {
-        if (!currentRoutine.id) return
-
-        await deleteRoutine(currentRoutine.id)
-        clearCurrentRoutine(selectedDiscipline)
-        setShowDeleteModal(false)
-    }
-
-    // --- Lógica de Ejercicios ---
-
-    const handleAddExercise = () => {
-        if (!selectedDay || !selectedExerciseId) return
-
-        const exerciseToAdd = exercises.find(e => e.id === selectedExerciseId)
-        if (!exerciseToAdd) return
-
-        const routineExercise = {
-            exerciseId: exerciseToAdd.id,
-            nombre: exerciseToAdd.nombre,
-            repeticiones: '',
-            peso: '',
-            tiempo: '',
-            descanso: ''
+        if (totalExercises === 0) {
+            notify('Agregá al menos un ejercicio antes de guardar', { type: 'error' })
+            setFocusPicker(n => n + 1)
+            return
         }
-
-        const currentDayRoutine = currentRoutine.dias[selectedDay] || []
-        const newRoutineList = [...currentDayRoutine, routineExercise]
-
-        updateCurrentRoutineDay(selectedDay, newRoutineList)
-        setSelectedExerciseId('')
-        setSelectedDay(null)
+        await onSave()
     }
 
-
-    const handleRemoveExercise = (day, index) => {
-        const currentDayRoutine = currentRoutine.dias[day] || []
-        const newRoutineList = currentDayRoutine.filter((_, i) => i !== index)
-        updateCurrentRoutineDay(day, newRoutineList)
+    const handleDelete = () => {
+        setDialog({
+            title: 'Eliminar rutina',
+            message: `¿Eliminar “${currentRoutine.nombre}”? Esta acción no se puede deshacer.`,
+            actions: [
+                { label: 'Cancelar', variant: 'ghost', onClick: () => setDialog(null) },
+                {
+                    label: 'Eliminar rutina', variant: 'danger', onClick: async () => {
+                        setDialog(null)
+                        const result = await deleteRoutine(currentRoutine.id)
+                        if (result.success) {
+                            notify('Rutina eliminada')
+                            setSelectedDay(DAY_KEYS[0])
+                        } else {
+                            notify('No se pudo eliminar la rutina', { type: 'error' })
+                        }
+                    }
+                },
+            ]
+        })
     }
-
-    const filteredRoutines = savedRoutines.filter(r => r.disciplina === selectedDiscipline)
-
-    const handleUpdateExercise = (day, index, field, value) => {
-        const dayExercises = [...currentRoutine.dias[day]]
-        dayExercises[index] = {
-            ...dayExercises[index],
-            [field]: value
-        }
-
-
-        updateCurrentRoutineDay(day, dayExercises)
-    }
-
 
     return (
-        <div className="weekly-view">
-            {/* Barra de Herramientas de Rutina */}
-            <div className="routine-toolbar">
-                <div className="toolbar-group">
-                    <label>Disciplina:</label>
-                    <select
-                        value={selectedDiscipline}
-                        onChange={handleDisciplineChange}
-                        className="toolbar-select"
-                    >
-                        {disciplines.map(d => <option key={d} value={d}>{d}</option>)}
-                    </select>
-                </div>
+        <div className="rm-body">
+            <RoutineSidebar
+                className={showSidebar ? 'open' : ''}
+                currentId={currentRoutine.id}
+                isNew={isNew}
+                isDirty={isDirty}
+                onSelect={handleSelectRoutine}
+                onNew={handleNew}
+            />
+            {showSidebar && <div className="rm-sidebar-backdrop" onClick={() => setShowSidebar(false)} />}
 
-                <div className="toolbar-group">
-                    <label>Rutina:</label>
-                    <select
-                        value={currentRoutine.id || 'new'}
-                        onChange={handleRoutineSelect}
-                        className="toolbar-select"
-                    >
-                        <option value="new">+ Nueva Rutina</option>
-                        {filteredRoutines.map(r => (
-                            <option key={r.id} value={r.id}>{r.nombre}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="toolbar-group main-input">
-                    <label>Nombre:</label>
-                    <input
-                        type="text"
-                        placeholder="Nombre de la rutina (ej. Hipertrofia A)"
-                        value={currentRoutine.nombre}
-                        onChange={(e) => updateCurrentRoutineMeta('nombre', e.target.value)}
-                        className="routine-name-input"
-                    />
-                </div>
-
-                <div className="toolbar-actions">
-                    {currentRoutine.id && (
-                        <button onClick={handleDeleteClick} className="danger-btn" title="Eliminar Rutina">
-                            <FaTrash />
-                        </button>
-                    )}
-                    <button onClick={handleSave} className="save-routine-btn">
-                        Guardar Rutina
+            <div className="rm-main" ref={mainRef}>
+                {/* Barra superior: modo + progreso */}
+                <div className="rm-topbar">
+                    <button className="rm-btn rm-btn-ghost rm-btn-sm rm-sidebar-toggle" onClick={() => setShowSidebar(true)}>
+                        <FaBars /> Mis rutinas
                     </button>
+
+                    <span className={`rm-mode ${isNew ? 'new' : 'edit'}`}>
+                        {isNew ? 'Creando nueva rutina' : 'Editando rutina guardada'}
+                    </span>
+
+                    <ol className="rm-steps" aria-label="Progreso">
+                        {steps.map((s, i) => (
+                            <li
+                                key={s.label}
+                                className={`${s.done ? 'done' : ''} ${i === currentStep ? 'current' : ''}`}
+                                aria-current={i === currentStep ? 'step' : undefined}
+                            >
+                                <span className="rm-step-num">{s.done ? <FaCheck /> : i + 1}</span>
+                                <span className="rm-step-label">{s.label}</span>
+                            </li>
+                        ))}
+                    </ol>
                 </div>
-            </div>
 
-            {/* Grid Semanal */}
-            <div className="week-grid">
-                {days.map(day => (
-                    <div key={day} className="day-column">
-                        <div className="day-header">
-                            <h3>{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
-                            <button
-                                className="add-day-btn"
-                                onClick={() => setSelectedDay(day)}
-                                title="Agregar ejercicio"
-                            >
-                                <FaPlus size={12} />
-                            </button>
-                        </div>
+                <div className="rm-grid-top">
+                    {/* Datos de la rutina */}
+                    <section className="rm-card">
+                        <h3 className="rm-card-title"><FaRegFileAlt /> Datos de la rutina</h3>
+                        <div className="rm-form-row">
+                            <div className="rm-form-group rm-grow">
+                                <label htmlFor="rm-name">Nombre de la rutina <span className="rm-req">*</span></label>
+                                <div className={`rm-input-icon ${nameError ? 'has-error' : ''}`}>
+                                    <FaPen aria-hidden="true" />
+                                    <input
+                                        id="rm-name"
+                                        ref={nameRef}
+                                        type="text"
+                                        placeholder="Ej.: Hipertrofia A"
+                                        value={currentRoutine.nombre}
+                                        aria-invalid={nameError}
+                                        aria-describedby={nameError ? 'rm-name-error' : undefined}
+                                        onChange={(e) => {
+                                            updateCurrentRoutineMeta('nombre', e.target.value)
+                                            if (e.target.value.trim()) setNameError(false)
+                                        }}
+                                    />
+                                </div>
+                                {nameError && <span id="rm-name-error" className="rm-error">El nombre es obligatorio.</span>}
+                            </div>
 
-                        <div className="day-content">
-                            {(currentRoutine.dias[day] || []).map((ex, idx) => {
-                                const isExpanded = expandedItem === `${day}-${idx}`
-
-                                return (
-                                    <div
-                                        key={`${day}-${idx}`}
-                                        className={`routine-item ${isExpanded ? 'expanded' : ''}`}
-                                    >
-                                        <div className="routine-item-info">
-                                            <div
-                                                className="routine-item-header"
-                                                onClick={() => toggleExpand(day, idx)}
-                                            >
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                    {isExpanded ? <FaChevronUp size={12} color="#94a3b8" /> : <FaChevronDown size={12} color="#94a3b8" />}
-                                                    <strong>{ex.nombre}</strong>
-                                                </div>
-                                            </div>
-
-                                            {isExpanded && (
-                                                <div className="routine-inputs">
-                                                    <div className="input-group">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Reps"
-                                                            value={ex.repeticiones}
-                                                            onChange={(e) =>
-                                                                handleUpdateExercise(day, idx, 'repeticiones', e.target.value)
-                                                            }
-                                                        />
-                                                        <span>reps</span>
-                                                    </div>
-
-                                                    <div className="input-group">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Peso"
-                                                            value={ex.peso}
-                                                            onChange={(e) =>
-                                                                handleUpdateExercise(day, idx, 'peso', e.target.value)
-                                                            }
-                                                        />
-                                                        <span>kg</span>
-                                                    </div>
-
-                                                    <div className="input-group">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Tiempo"
-                                                            value={ex.tiempo}
-                                                            onChange={(e) =>
-                                                                handleUpdateExercise(day, idx, 'tiempo', e.target.value)
-                                                            }
-                                                        />
-                                                        <span>min/seg</span>
-                                                    </div>
-
-                                                    <div className="input-group">
-                                                        <input
-                                                            type="text"
-                                                            placeholder="Descanso"
-                                                            value={ex.descanso}
-                                                            onChange={(e) =>
-                                                                handleUpdateExercise(day, idx, 'descanso', e.target.value)
-                                                            }
-                                                        />
-                                                        <span>min/seg</span>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-
+                            <div className="rm-form-group">
+                                <span className="rm-label">Disciplina <span className="rm-req">*</span></span>
+                                <div className="rm-segmented" role="radiogroup" aria-label="Disciplina">
+                                    {DISCIPLINES.map(d => (
                                         <button
-                                            className="remove-item-btn"
-                                            onClick={(e) => {
-                                                e.stopPropagation()
-                                                handleRemoveExercise(day, idx)
-                                            }}
-                                            title="Eliminar ejercicio"
+                                            key={d}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={currentRoutine.disciplina === d}
+                                            className={currentRoutine.disciplina === d ? 'active' : ''}
+                                            onClick={() => updateCurrentRoutineMeta('disciplina', d)}
                                         >
-                                            <FaTrash size={14} />
+                                            {d}
                                         </button>
-                                    </div>
-                                )
-                            })}
-                            {(currentRoutine.dias[day] || []).length === 0 && (
-                                <p className="empty-day">Sin actividad</p>
-                            )}
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            {
-                selectedDay && (
-                    <div className="mini-modal-overlay" onClick={() => setSelectedDay(null)}>
-                        <div className="mini-modal" onClick={e => e.stopPropagation()}>
-                            <h4>Agregar a {selectedDay}</h4>
-                            <select
-                                value={selectedExerciseId}
-                                onChange={e => setSelectedExerciseId(e.target.value)}
-                                className="exercise-select"
-                            >
-                                <option value="">Seleccionar ejercicio...</option>
-                                {exercises.map(ex => (
-                                    <option key={ex.id} value={ex.id}>
-                                        {ex.nombre}
-                                    </option>
-                                ))}
-                            </select>
-                            <div className="modal-actions">
-                                <button onClick={() => setSelectedDay(null)} className="cancel-btn">Cancelar</button>
-                                <button onClick={handleAddExercise} className="save-btn" disabled={!selectedExerciseId}>Agregar</button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
+                    </section>
+
+                    {/* Resumen */}
+                    <section className="rm-card rm-summary">
+                        <h3 className="rm-card-title"><FaRegClipboard /> Resumen</h3>
+                        <ul className="rm-summary-list">
+                            <li><FaDumbbell /> <span>Disciplina</span> <strong>{currentRoutine.disciplina}</strong></li>
+                            <li><FaRegCalendarAlt /> <span>Días activos</span> <strong>{activeDays.length} de 7</strong></li>
+                            <li><FaListUl /> <span>Ejercicios</span> <strong>{totalExercises}</strong></li>
+                        </ul>
+                        <div className="rm-next">
+                            <FaInfoCircle />
+                            <div>
+                                <strong>Siguiente paso</strong>
+                                <p>{nextHint}</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {/* Planificación semanal */}
+                <section className="rm-card rm-planner">
+                    <div className="rm-card-title-block">
+                        <h3 className="rm-card-title"><FaRegCalendarAlt /> Planificación semanal</h3>
+                        <p className="rm-muted">Activá los días de entrenamiento y tocá un día para cargar sus ejercicios.</p>
                     </div>
-                )
-            }
 
-            <ConfirmationModal
-                isOpen={showDeleteModal}
-                onClose={() => setShowDeleteModal(false)}
-                onConfirm={handleConfirmDelete}
-                title="Eliminar Rutina"
-                message={`¿Estás seguro que deseas eliminar la rutina "${currentRoutine.nombre}"? Esta acción no se puede deshacer.`}
-            />
+                    <DayStrip
+                        selectedDay={selectedDay}
+                        onSelectDay={setSelectedDay}
+                        onToggleDay={handleToggleDay}
+                        onAddToDay={handleAddToDay}
+                    />
 
-            <NotificationModal
-                isOpen={notification.isOpen}
-                onClose={closeNotification}
-                type={notification.type}
-                title={notification.title}
-                message={notification.message}
-            />
-        </div >
+                    <DayEditor
+                        key={selectedDay}
+                        day={selectedDay}
+                        pickerRef={pickerRef}
+                        notify={notify}
+                        onToggleDay={handleToggleDay}
+                        onOpenCatalog={onOpenCatalog}
+                    />
+                </section>
+            </div>
+
+            {/* Pie fijo con las acciones principales */}
+            <footer className="rm-footer">
+                <div className="rm-footer-left">
+                    {!isNew && (
+                        <button className="rm-btn rm-btn-ghost-danger" onClick={handleDelete} disabled={loading}>
+                            <FaTrash /> <span>Eliminar rutina</span>
+                        </button>
+                    )}
+                </div>
+                <div className="rm-footer-right">
+                    <span className={`rm-status ${isDirty ? 'dirty' : 'clean'}`} aria-live="polite">
+                        {isDirty
+                            ? <><FaCircle /> Cambios sin guardar</>
+                            : !isNew && <><FaCheck /> Guardado</>}
+                    </span>
+                    <button
+                        className="rm-btn rm-btn-primary rm-btn-lg"
+                        onClick={handleSave}
+                        disabled={loading || (!isDirty && !isNew)}
+                    >
+                        <FaSave /> {loading ? 'Guardando…' : 'Guardar rutina'}
+                    </button>
+                </div>
+            </footer>
+        </div>
     )
 }
 

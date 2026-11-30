@@ -1,7 +1,6 @@
-import { createContext, useState, useEffect } from "react"
+import { createContext, useState, useEffect, useMemo, useCallback } from "react"
 import {
     collection,
-    getDocs,
     addDoc,
     deleteDoc,
     doc,
@@ -11,28 +10,43 @@ import {
     orderBy
 } from "firebase/firestore"
 import { db } from "../services/DataBase/database"
+import { DAY_KEYS, DISCIPLINES, withUid, withoutUid } from "./routineConstants"
 
 export const RoutineContext = createContext()
 
+const emptyDias = () => Object.fromEntries(DAY_KEYS.map(k => [k, []]))
+
+const normalizeRoutine = (r = {}) => {
+    const dias = emptyDias()
+    DAY_KEYS.forEach(k => {
+        dias[k] = (r.dias?.[k] || []).map(withUid)
+    })
+    return {
+        id: r.id ?? null,
+        nombre: r.nombre ?? '',
+        disciplina: r.disciplina ?? DISCIPLINES[0],
+        dias
+    }
+}
+
+const snapshotOf = (r) => JSON.stringify({
+    nombre: r.nombre.trim(),
+    disciplina: r.disciplina,
+    dias: DAY_KEYS.map(k => (r.dias[k] || []).map(withoutUid))
+})
+
+const activeDaysOf = (r) => DAY_KEYS.filter(k => (r.dias[k] || []).length > 0)
+
 export const RoutineProvider = ({ children }) => {
     const [exercises, setExercises] = useState([])
-
-    // Rutinas guardadas (lista para selectores)
     const [savedRoutines, setSavedRoutines] = useState([])
 
-    // Rutina actual en edición (en memoria)
-    const [currentRoutine, setCurrentRoutine] = useState({
-        id: null,
-        nombre: '',
-        disciplina: 'Funcional', // Default
-        dias: {
-            lunes: [],
-            martes: [],
-            miercoles: [],
-            jueves: [],
-            viernes: []
-        }
-    })
+    // Rutina en edición y la versión guardada contra la que se compara
+    const [currentRoutine, setCurrentRoutine] = useState(() => normalizeRoutine())
+    const [baseline, setBaseline] = useState(() => normalizeRoutine())
+    // Días marcados como "entrenamiento". Es estado de interfaz: al guardar,
+    // un día sin ejercicios se guarda como [] (descanso), igual que antes.
+    const [activeDays, setActiveDays] = useState([])
 
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(null)
@@ -41,16 +55,11 @@ export const RoutineProvider = ({ children }) => {
     useEffect(() => {
         const q = query(collection(db, "ejercicios"), orderBy("nombre"))
         const unsubscribe = onSnapshot(q, (snapshot) => {
-            const data = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }))
-            setExercises(data)
+            setExercises(snapshot.docs.map(d => ({ id: d.id, ...d.data() })))
         }, (err) => {
             console.error("Error al escuchar ejercicios:", err)
             setError("Error al cargar ejercicios")
         })
-
         return () => unsubscribe()
     }, [])
 
@@ -58,27 +67,27 @@ export const RoutineProvider = ({ children }) => {
     useEffect(() => {
         const q = query(collection(db, "rutinas"), orderBy("nombre"))
         const unsubscribe = onSnapshot(q, (snapshot) => {
-            const data = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }))
-            setSavedRoutines(data)
+            setSavedRoutines(snapshot.docs.map(d => ({ id: d.id, ...d.data() })))
         }, (err) => {
             console.error("Error al escuchar rutinas:", err)
         })
-
         return () => unsubscribe()
     }, [])
+
+    const isDirty = useMemo(
+        () => snapshotOf(currentRoutine) !== snapshotOf(baseline),
+        [currentRoutine, baseline]
+    )
 
     // --- Gestión de Ejercicios (Catálogo) ---
     const addExercise = async (exerciseData) => {
         try {
             setLoading(true)
-            await addDoc(collection(db, "ejercicios"), {
+            const ref = await addDoc(collection(db, "ejercicios"), {
                 ...exerciseData,
                 fechaCreacion: new Date()
             })
-            return { success: true }
+            return { success: true, id: ref.id }
         } catch (error) {
             console.error("Error agregando ejercicio:", error)
             return { success: false, error }
@@ -100,82 +109,91 @@ export const RoutineProvider = ({ children }) => {
         }
     }
 
-    // --- Gestión de Rutina Actual (En memoria) ---
-
-    // Actualizar un día específico de la routine actual
-    const updateCurrentRoutineDay = (day, exercisesList) => {
-        setCurrentRoutine(prevState => ({
-            ...prevState,
-            dias: {
-                ...prevState.dias,
-                [day]: exercisesList
-            }
+    // --- Rutina actual (en memoria) ---
+    const updateCurrentRoutineDay = useCallback((day, exercisesList) => {
+        setCurrentRoutine(prev => ({
+            ...prev,
+            dias: { ...prev.dias, [day]: exercisesList.map(withUid) }
         }))
-    }
-
-    // Cambiar metadatos (nombre, disciplina)
-    const updateCurrentRoutineMeta = (field, value) => {
-        setCurrentRoutine(prevState => ({
-            ...prevState,
-            [field]: value
-        }))
-    }
-
-    // Cargar una rutina guardada para editar
-    const loadRoutineToEdit = (routineId) => {
-        const routineToLoad = savedRoutines.find(r => r.id === routineId)
-        if (routineToLoad) {
-            setCurrentRoutine(routineToLoad)
+        if (exercisesList.length > 0) {
+            setActiveDays(prev => (prev.includes(day) ? prev : [...prev, day]))
         }
+    }, [])
+
+    const updateCurrentRoutineMeta = useCallback((field, value) => {
+        setCurrentRoutine(prev => ({ ...prev, [field]: value }))
+    }, [])
+
+    // Activa/desactiva un día. Desactivar vacía sus ejercicios:
+    // devuelve los que tenía para poder deshacer.
+    const setDayActive = (day, active) => {
+        const removed = active ? [] : (currentRoutine.dias[day] || [])
+        setActiveDays(prev => active
+            ? (prev.includes(day) ? prev : [...prev, day])
+            : prev.filter(d => d !== day))
+        if (!active) {
+            setCurrentRoutine(prev => ({ ...prev, dias: { ...prev.dias, [day]: [] } }))
+        }
+        return removed
     }
 
-    // Limpiar rutina actual (Nueva Rutina)
-    const clearCurrentRoutine = (disciplina = 'Funcional') => {
-        setCurrentRoutine({
-            id: null,
-            nombre: '',
-            disciplina: disciplina,
-            dias: {
-                lunes: [],
-                martes: [],
-                miercoles: [],
-                jueves: [],
-                viernes: []
-            }
-        })
-    }
+    const loadRoutineToEdit = useCallback((routineId) => {
+        const routineToLoad = savedRoutines.find(r => r.id === routineId)
+        if (!routineToLoad) return
+        const normalized = normalizeRoutine(routineToLoad)
+        setCurrentRoutine(normalized)
+        setBaseline(normalized)
+        setActiveDays(activeDaysOf(normalized))
+    }, [savedRoutines])
 
-    // --- Persistencia de Rutinas ---
+    const clearCurrentRoutine = useCallback((disciplina = DISCIPLINES[0]) => {
+        const fresh = normalizeRoutine({ disciplina })
+        setCurrentRoutine(fresh)
+        setBaseline(fresh)
+        setActiveDays([])
+    }, [])
 
-    // Guardar (Crear o Actualizar) rutina completa
+    // Vuelve a la última versión guardada (o a una rutina vacía si es nueva)
+    const discardChanges = useCallback(() => {
+        setCurrentRoutine(baseline)
+        setActiveDays(activeDaysOf(baseline))
+    }, [baseline])
+
+    // --- Persistencia ---
     const saveRoutine = async () => {
-        if (!currentRoutine.nombre.trim()) return { success: false, error: "Nombre requerido" }
+        if (!currentRoutine.nombre.trim()) return { success: false, error: "Poné un nombre a la rutina" }
 
         try {
             setLoading(true)
+            const dias = Object.fromEntries(
+                DAY_KEYS.map(k => [k, (currentRoutine.dias[k] || []).map(withoutUid)])
+            )
             const routineData = {
-                nombre: currentRoutine.nombre,
+                nombre: currentRoutine.nombre.trim(),
                 disciplina: currentRoutine.disciplina,
-                dias: currentRoutine.dias,
+                dias,
                 ultimaActualizacion: new Date()
             }
 
-            if (currentRoutine.id) {
-                // Actualizar existente
-                await setDoc(doc(db, "rutinas", currentRoutine.id), routineData)
+            let id = currentRoutine.id
+            if (id) {
+                // merge: conserva fechaCreacion y cualquier otro campo existente
+                await setDoc(doc(db, "rutinas", id), routineData, { merge: true })
             } else {
-                // Crear nueva
                 const docRef = await addDoc(collection(db, "rutinas"), {
                     ...routineData,
                     fechaCreacion: new Date()
                 })
-                // Actualizar ID en local
-                setCurrentRoutine(prev => ({ ...prev, id: docRef.id }))
+                id = docRef.id
             }
-            return { success: true }
+
+            const saved = { ...currentRoutine, id, nombre: routineData.nombre }
+            setCurrentRoutine(saved)
+            setBaseline(saved)
+            return { success: true, id }
         } catch (error) {
             console.error("Error guardando rutina:", error)
-            return { success: false, error }
+            return { success: false, error: error.message || String(error) }
         } finally {
             setLoading(false)
         }
@@ -185,7 +203,6 @@ export const RoutineProvider = ({ children }) => {
         try {
             setLoading(true)
             await deleteDoc(doc(db, "rutinas", id))
-            // Si la borrada era la actual, limpiar
             if (currentRoutine.id === id) {
                 clearCurrentRoutine(currentRoutine.disciplina)
             }
@@ -204,14 +221,18 @@ export const RoutineProvider = ({ children }) => {
                 exercises,
                 savedRoutines,
                 currentRoutine,
+                activeDays,
+                isDirty,
                 loading,
                 error,
                 addExercise,
                 deleteExercise,
                 updateCurrentRoutineDay,
                 updateCurrentRoutineMeta,
+                setDayActive,
                 loadRoutineToEdit,
                 clearCurrentRoutine,
+                discardChanges,
                 saveRoutine,
                 deleteRoutine
             }}

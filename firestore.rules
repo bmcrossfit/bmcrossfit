@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Reglas de seguridad de BM-Fitness
+// - admin: documento en admins/{uid} (se crea a mano desde la consola de Firebase)
+// - cliente: su ficha en "usuarios" tiene authUid == uid de su cuenta
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Lista de administradores: cada uno puede leer solo su propio documento
+    // (la app lo usa para saber si quien entró es admin). Nadie escribe desde la app.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Fichas de clientes: el admin todo; el cliente solo lee la suya
+    match /usuarios/{clienteId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.authUid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // Rutinas: el admin todo; cualquier usuario logueado puede leer.
+    // (Las reglas no pueden verificar qué rutina tiene asignada cada cliente
+    //  sin una colección extra; ver README.)
+    match /rutinas/{rutinaId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Catálogo de ejercicios: solo el admin
+    match /ejercicios/{ejercicioId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Cualquier otra colección: cerrada
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,46 @@
+.access-data {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.access-data div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.access-data dt {
+  color: #9fb0c0;
+  font-size: 14px;
+}
+
+.access-data dd {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  word-break: break-all;
+  text-align: right;
+}
+
+.access-note {
+  margin: 4px 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #b6c4d2;
+}
+
+.access-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.access-actions button {
+  flex: 1;
+}
