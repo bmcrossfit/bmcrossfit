@@ -1,0 +1,129 @@
+/* Pantalla de espera: mismo fondo que la app (index.css) + logo */
+.idle-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background-color: var(--bg-900);
+  background-image:
+    radial-gradient(1100px 480px at 90% -10%, rgba(34, 211, 238, 0.10), transparent 60%),
+    radial-gradient(900px 420px at -10% 110%, rgba(34, 211, 238, 0.09), transparent 60%),
+    linear-gradient(180deg, var(--bg-900) 0%, var(--bg-800) 100%);
+}
+
+.idle-screen.visible {
+  opacity: 1;
+}
+
+/* Ondas al pie, iguales a las del fondo de la app */
+.idle-screen::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 180' preserveAspectRatio='none'%3E%3Cpath d='M0 120 C 240 40 480 40 720 110 S 1200 170 1440 80 L1440 180 L0 180 Z' fill='%2322d3ee' fill-opacity='0.06'/%3E%3Cpath d='M0 150 C 300 90 520 120 760 150 S 1180 110 1440 140 L1440 180 L0 180 Z' fill='%2322d3ee' fill-opacity='0.08'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* Halo detrás del logo */
+.idle-glow {
+  position: absolute;
+  width: min(70vmin, 620px);
+  height: min(70vmin, 620px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(180, 240, 60, 0.14) 0%, rgba(34, 211, 238, 0.08) 40%, transparent 70%);
+  animation: idleBreathe 6s ease-in-out infinite;
+}
+
+/* El contenido se desplaza lento para no dejar la imagen fija */
+.idle-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: idleDrift 40s ease-in-out infinite;
+}
+
+.idle-logo {
+  width: min(42vmin, 300px);
+  height: min(42vmin, 300px);
+  object-fit: contain;
+  filter: drop-shadow(0 0 28px rgba(180, 240, 60, 0.25));
+  animation: idleBreathe 6s ease-in-out infinite;
+}
+
+.idle-brand {
+  margin-top: 10px;
+  font-size: clamp(34px, 6vmin, 60px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
+
+.idle-brand span {
+  color: var(--lime);
+}
+
+.idle-time {
+  margin-top: 26px;
+  font-size: clamp(44px, 9vmin, 84px);
+  font-weight: 300;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.idle-date {
+  margin-top: 8px;
+  font-size: clamp(15px, 2.2vmin, 20px);
+  color: #b6c4d2;
+}
+
+.idle-hint {
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #9fb0c0;
+  animation: idleHint 3s ease-in-out infinite;
+}
+
+@keyframes idleBreathe {
+  0%, 100% { transform: scale(0.97); opacity: 0.85; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+@keyframes idleDrift {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(3vw, -2vh); }
+  50% { transform: translate(-2vw, 2vh); }
+  75% { transform: translate(-3vw, -1vh); }
+}
+
+@keyframes idleHint {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idle-glow,
+  .idle-content,
+  .idle-logo,
+  .idle-hint {
+    animation: none;
+  }
+}
