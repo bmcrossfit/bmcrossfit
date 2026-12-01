@@ -1,3 +1,4 @@
+import { capitalizar } from '../../utils/text'
 import React, { useState, useContext } from 'react'
 import { ClientContext } from '../../context/ClientContext'
 import './EditClient.css'
@@ -44,22 +45,22 @@ const EditClient = ({ client, onSuccess, onClose }) => {
         setLoading(true)
 
         // Validaciones básicas
-        if (!formData.nombre || !formData.apellido || !formData.dni) {
-            alert('Por favor complete: Nombre, Apellido y DNI')
+        if (!formData.nombre.trim() || !formData.apellido.trim()) {
+            alert('Por favor complete: Nombre y Apellido')
             setLoading(false)
             return
         }
 
-        // Validar DNI (solo números)
-        if (!/^\d+$/.test(formData.dni)) {
+        // Validar DNI (opcional; si se carga, solo números)
+        if (formData.dni.trim() && !/^\d+$/.test(formData.dni.trim())) {
             alert('El DNI debe contener solo números')
             setLoading(false)
             return
         }
 
         const datosActualizados = {
-            nombre: formData.nombre.trim(),
-            apellido: formData.apellido.trim(),
+            nombre: capitalizar(formData.nombre),
+            apellido: capitalizar(formData.apellido),
             dni: formData.dni.trim(),
             disciplina: formData.disciplina || '',
             fechaInicio: formData.fechaInicio || '',
@@ -126,14 +127,13 @@ const EditClient = ({ client, onSuccess, onClose }) => {
 
                 <div className="form-row">
                     <div className="form-group">
-                        <label htmlFor="dni">DNI *</label>
+                        <label htmlFor="dni">DNI <span className="optional">(opcional)</span></label>
                         <input
                             type="text"
                             id="dni"
                             name="dni"
                             value={formData.dni}
                             onChange={handleChange}
-                            required
                             placeholder="Ingrese DNI"
                             pattern="\d*"
                             title="Solo se permiten números"

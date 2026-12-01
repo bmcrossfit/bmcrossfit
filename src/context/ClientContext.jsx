@@ -57,8 +57,8 @@ export const ClientProvider = ({ children }) => {
       setError(null)
 
       // Validar campos obligatorios
-      if (!nuevoCliente.nombre || !nuevoCliente.apellido || !nuevoCliente.dni) {
-        throw new Error("Nombre, apellido y DNI son obligatorios")
+      if (!nuevoCliente.nombre || !nuevoCliente.apellido) {
+        throw new Error("Nombre y apellido son obligatorios")
       }
 
       // Si no hay fecha de inicio, usar hoy
@@ -79,7 +79,7 @@ export const ClientProvider = ({ children }) => {
       const clienteFormateado = {
         nombre: nuevoCliente.nombre.trim(),
         apellido: nuevoCliente.apellido.trim(),
-        dni: nuevoCliente.dni.trim(),
+        dni: (nuevoCliente.dni || '').trim(),
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
         metodoPago: nuevoCliente.metodoPago || '',
@@ -100,7 +100,7 @@ export const ClientProvider = ({ children }) => {
         id: docRef.id,
         nombre: nuevoCliente.nombre.trim(),
         apellido: nuevoCliente.apellido.trim(),
-        dni: nuevoCliente.dni.trim(),
+        dni: (nuevoCliente.dni || '').trim(),
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
         metodoPago: nuevoCliente.metodoPago || '',
