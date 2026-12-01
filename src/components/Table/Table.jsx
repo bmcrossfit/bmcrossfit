@@ -8,6 +8,7 @@ import { ClientContext } from "../../context/ClientContext"
 import { FaAngleDoubleLeft, FaAngleLeft, FaAngleRight, FaAngleDoubleRight } from "react-icons/fa"
 import { formatearFecha } from "../../utils/subscription"
 import { PaymentBadge } from "../PaymentMethod/PaymentMethod"
+import { capitalizar } from '../../utils/text'
 
 const Table = ({
   terminoBusqueda,
@@ -188,8 +189,8 @@ const Table = ({
                 return (
                   <Tr key={client.id} className={claseFila}>
                     <Td>{indiceGlobal + 1}</Td>
-                    <Td>{resaltarTexto(client.nombre)}</Td>
-                    <Td>{resaltarTexto(client.apellido)}</Td>
+                    <Td>{resaltarTexto(capitalizar(client.nombre))}</Td>
+                    <Td>{resaltarTexto(capitalizar(client.apellido))}</Td>
                     <Td>{resaltarTexto(client.dni) || 'N/A'}</Td>
                     <Td>{resaltarTexto(client.disciplina) || 'Sin especificar'}</Td>
                     <Td>{formatearFecha(client.fechaInicio)}</Td>
@@ -241,7 +242,7 @@ const Table = ({
                 <div className="card-header">
                   <div className="card-title">
                     <span className="card-index">#{indiceGlobal + 1}</span>
-                    <h3>{resaltarTexto(client.nombre)} {resaltarTexto(client.apellido)}</h3>
+                    <h3>{resaltarTexto(capitalizar(client.nombre))} {resaltarTexto(capitalizar(client.apellido))}</h3>
                   </div>
                   <span className={`badge-estado estado-${estado}`}>
                     {estado === 'vencido' ? 'Vencido' :
