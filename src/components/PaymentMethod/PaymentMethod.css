@@ -1,0 +1,68 @@
+.pay-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pay-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.pay-option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.pay-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pay-option.selected.pay-efectivo {
+  border-color: var(--lime);
+  background: rgba(180, 240, 60, 0.12);
+  color: var(--lime);
+}
+
+.pay-option.selected.pay-transferencia {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.12);
+  color: #67e8f9;
+}
+
+/* Etiqueta en la tabla */
+.pay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pay-badge.pay-efectivo {
+  background: rgba(180, 240, 60, 0.12);
+  color: var(--lime);
+}
+
+.pay-badge.pay-transferencia {
+  background: rgba(34, 211, 238, 0.12);
+  color: #67e8f9;
+}
+
+.pay-empty {
+  color: #6b7c8d;
+}

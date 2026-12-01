@@ -82,6 +82,7 @@ export const ClientProvider = ({ children }) => {
         dni: nuevoCliente.dni.trim(),
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
+        metodoPago: nuevoCliente.metodoPago || '',
         // Convertir fechas a Timestamp de Firebase
         fechaInicio: Timestamp.fromDate(fechaInicio),
         fechaFin: Timestamp.fromDate(fechaFin),
@@ -102,6 +103,7 @@ export const ClientProvider = ({ children }) => {
         dni: nuevoCliente.dni.trim(),
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
+        metodoPago: nuevoCliente.metodoPago || '',
         fechaInicio: fechaInicio.toISOString().split('T')[0],
         fechaFin: fechaFin.toISOString().split('T')[0],
         fechaCreacion: new Date().toISOString().split('T')[0],
@@ -241,7 +243,8 @@ export const ClientProvider = ({ children }) => {
   }
 
   // Función para extender suscripción (CORREGIDA)
-  const extenderSuscripcion = async (id, meses = 1) => {
+  // metodoPago (opcional): cómo pagó esta renovación ('efectivo' | 'transferencia')
+  const extenderSuscripcion = async (id, meses = 1, metodoPago = '') => {
     try {
       setLoading(true)
       setError(null)
@@ -273,6 +276,8 @@ export const ClientProvider = ({ children }) => {
       await updateDoc(clienteRef, {
         fechaInicio: Timestamp.fromDate(hoy),
         fechaFin: Timestamp.fromDate(nuevaFechaFin),
+        // Si no se indica, se conserva la forma de pago anterior
+        ...(metodoPago ? { metodoPago } : {}),
         fechaActualizacion: Timestamp.now()
       })
 
@@ -282,7 +287,8 @@ export const ClientProvider = ({ children }) => {
           ? {
             ...cliente,
             fechaInicio: hoyString,
-            fechaFin: nuevaFechaFinString
+            fechaFin: nuevaFechaFinString,
+            ...(metodoPago ? { metodoPago } : {})
           }
           : cliente
       ))

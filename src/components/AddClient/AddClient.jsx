@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react'
 import { ClientContext } from '../../context/ClientContext'
 import './AddClient.css'
 import RoutineSelect from '../RoutineSelect/RoutineSelect'
+import { PaymentSelect } from '../PaymentMethod/PaymentMethod'
 import { FaUser, FaIdCard, FaDumbbell, FaRegCalendarAlt, FaInfoCircle, FaUserPlus, FaBroom, FaTimes } from 'react-icons/fa'
 
 // Fecha actual en formato YYYY-MM-DD (hora local)
@@ -20,7 +21,8 @@ const emptyForm = () => ({
     disciplina: '',
     fechaInicio: getTodayDate(),
     fechaFin: '',
-    rutinaId: ''
+    rutinaId: '',
+    metodoPago: ''
 })
 
 const AddClient = ({ onSuccess, onClose }) => {
@@ -69,7 +71,8 @@ const AddClient = ({ onSuccess, onClose }) => {
             disciplina: formData.disciplina || '',
             fechaInicio: formData.fechaInicio || '',
             fechaFin: fechaFin || '',
-            rutinaId: formData.rutinaId || ''
+            rutinaId: formData.rutinaId || '',
+            metodoPago: formData.metodoPago || ''
         }
 
         const resultado = await agregarCliente(nuevoCliente)
@@ -202,6 +205,18 @@ const AddClient = ({ onSuccess, onClose }) => {
                                 disabled={loading}
                             />
                         </div>
+                    </div>
+                </div>
+
+                <div className="form-row form-row-single">
+                    <div className="form-group">
+                        <span id="pago-label" className="form-label">Forma de pago <span className="optional">(opcional)</span></span>
+                        <PaymentSelect
+                            value={formData.metodoPago}
+                            onChange={(metodoPago) => setFormData({ ...formData, metodoPago })}
+                            disabled={loading}
+                            labelledBy="pago-label"
+                        />
                     </div>
                 </div>
 

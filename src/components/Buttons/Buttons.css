@@ -40,6 +40,30 @@
   background: linear-gradient(180deg, #2fc35a 0%, #1f9a43 100%);
 }
 
+/* Modal de renovación */
+.extend-text {
+  margin-bottom: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.extend-text strong {
+  color: #fff;
+}
+
+.extend-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.form-actions.extend-actions {
+  margin-top: 26px;
+}
+
 .btn-access {
   border: 1.5px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.06);

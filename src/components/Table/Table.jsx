@@ -7,6 +7,7 @@ import { useContext, useEffect, useMemo, useState } from "react"
 import { ClientContext } from "../../context/ClientContext"
 import { FaAngleDoubleLeft, FaAngleLeft, FaAngleRight, FaAngleDoubleRight } from "react-icons/fa"
 import { formatearFecha } from "../../utils/subscription"
+import { PaymentBadge } from "../PaymentMethod/PaymentMethod"
 
 const Table = ({
   terminoBusqueda,
@@ -163,6 +164,7 @@ const Table = ({
               <Th>Inicio</Th>
               <Th>Fin</Th>
               <Th>Estado</Th>
+              <Th>Pago</Th>
               <Th>Acciones</Th>
             </Tr>
           </thead>
@@ -170,7 +172,7 @@ const Table = ({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="9">
+                <td colSpan="10">
                   <div className="loading-container">
                     <div className="spinner"></div>
                     {/* Optional: Add text if desired, hidden by CSS currently */}
@@ -198,6 +200,7 @@ const Table = ({
                           estado === 'por-vencer' ? 'Por vencer' : 'Activo'}
                       </span>
                     </Td>
+                    <Td><PaymentBadge value={client.metodoPago} /></Td>
                     <Td>
                       <Buttons
                         client={client}
@@ -209,7 +212,7 @@ const Table = ({
               })
             ) : (
               <tr>
-                <td colSpan="9" className="sin-resultados">
+                <td colSpan="10" className="sin-resultados">
                   {estaBuscando && terminoBusqueda && terminoBusqueda.length >= 3
                     ? `No se encontraron resultados para "${terminoBusqueda}"`
                     : "No hay clientes registrados"}
@@ -262,6 +265,10 @@ const Table = ({
                   <div className="card-row">
                     <span className="card-label">Fin:</span>
                     <span className="card-value">{formatearFecha(client.fechaFin)}</span>
+                  </div>
+                  <div className="card-row">
+                    <span className="card-label">Pago:</span>
+                    <span className="card-value"><PaymentBadge value={client.metodoPago} /></span>
                   </div>
                 </div>
 

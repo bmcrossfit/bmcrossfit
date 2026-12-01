@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react'
 import { ClientContext } from '../../context/ClientContext'
 import './EditClient.css'
 import RoutineSelect from '../RoutineSelect/RoutineSelect'
+import { PaymentSelect } from '../PaymentMethod/PaymentMethod'
 
 const EditClient = ({ client, onSuccess, onClose }) => {
     const { actualizarCliente } = useContext(ClientContext)
@@ -25,7 +26,8 @@ const EditClient = ({ client, onSuccess, onClose }) => {
         disciplina: client.disciplina || '',
         fechaInicio: formatDateForInput(client.fechaInicio),
         fechaFin: formatDateForInput(client.fechaFin),
-        rutinaId: client.rutinaId || ''
+        rutinaId: client.rutinaId || '',
+        metodoPago: client.metodoPago || ''
     })
     const [loading, setLoading] = useState(false)
 
@@ -62,7 +64,8 @@ const EditClient = ({ client, onSuccess, onClose }) => {
             disciplina: formData.disciplina || '',
             fechaInicio: formData.fechaInicio || '',
             fechaFin: formData.fechaFin || '',
-            rutinaId: formData.rutinaId || ''
+            rutinaId: formData.rutinaId || '',
+            metodoPago: formData.metodoPago || ''
         }
 
         const resultado = await actualizarCliente(client.id, datosActualizados)
@@ -177,6 +180,18 @@ const EditClient = ({ client, onSuccess, onClose }) => {
                             value={formData.fechaFin}
                             onChange={handleChange}
                             disabled={loading}
+                        />
+                    </div>
+                </div>
+
+                <div className="form-row form-row-single">
+                    <div className="form-group">
+                        <span id="pago-label" className="form-label">Forma de pago</span>
+                        <PaymentSelect
+                            value={formData.metodoPago}
+                            onChange={(metodoPago) => setFormData({ ...formData, metodoPago })}
+                            disabled={loading}
+                            labelledBy="pago-label"
                         />
                     </div>
                 </div>

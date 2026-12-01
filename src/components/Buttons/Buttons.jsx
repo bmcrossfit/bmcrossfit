@@ -6,6 +6,7 @@ import './Buttons.css'
 import { FaPen, FaTrash, FaCalendarPlus, FaKey } from 'react-icons/fa'
 import EditClient from '../EditClient/EditClient'
 import AccessModal from '../Access/AccessModal'
+import { PaymentSelect } from '../PaymentMethod/PaymentMethod'
 import { AUTH_ENABLED } from '../../config'
 
 const Buttons = ({ client, onClientUpdated }) => {
@@ -19,6 +20,8 @@ const Buttons = ({ client, onClientUpdated }) => {
     const [showEditModal, setShowEditModal] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false)
     const [showAccessModal, setShowAccessModal] = useState(false)
+    const [showExtendModal, setShowExtendModal] = useState(false)
+    const [metodoPago, setMetodoPago] = useState('')
 
     // Iniciar edición (abrir modal)
     const handleStartEdit = () => {
@@ -36,13 +39,17 @@ const Buttons = ({ client, onClientUpdated }) => {
         setShowEditModal(false)
     }
 
-    // En Buttons.js - actualizar handleExtendMonth
-    const handleExtendMonth = async () => {
-        if (!confirm(`¿Extender un mes la suscripción de ${client.nombre} ${client.apellido}?\n\nLa fecha de inicio se actualizará a hoy y la nueva fecha de vencimiento será dentro de 30 días.`)) {
-            return
-        }
+    // Renovación: se abre un modal que pide cómo pagó (viene marcada la última forma de pago)
+    const handleOpenExtend = () => {
+        setMetodoPago(client.metodoPago || '')
+        setShowExtendModal(true)
+    }
 
-        const resultado = await extenderSuscripcion(client.id, 1)
+    const handleExtendMonth = async () => {
+        if (!metodoPago) return
+
+        const resultado = await extenderSuscripcion(client.id, 1, metodoPago)
+        setShowExtendModal(false)
 
         if (resultado.success) {
             alert(`✅ Suscripción extendida 1 mes\n📅 Nueva fecha de inicio: ${resultado.nuevaFechaInicio}\n📅 Nueva fecha de vencimiento: ${resultado.nuevaFechaFin}`)
@@ -81,7 +88,7 @@ const Buttons = ({ client, onClientUpdated }) => {
                 </button>
                 <button
                     className="btn btn-extend"
-                    onClick={handleExtendMonth}
+                    onClick={handleOpenExtend}
                     disabled={loading}
                     title="Extender 1 mes"
                 >
@@ -111,6 +118,35 @@ const Buttons = ({ client, onClientUpdated }) => {
             </div>
 
             {showAccessModal && <AccessModal client={client} onClose={() => setShowAccessModal(false)} />}
+
+            {/* Modal de renovación: pide la forma de pago */}
+            {showExtendModal && createPortal(
+                <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowExtendModal(false) }}>
+                    <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="extend-title" style={{ maxWidth: 460 }}>
+                        <div className="modal-header">
+                            <h2 id="extend-title"><FaCalendarPlus className="modal-title-icon" /> Renovar 1 mes</h2>
+                            <button className="modal-close" onClick={() => setShowExtendModal(false)} aria-label="Cerrar">&times;</button>
+                        </div>
+                        <div className="modal-body">
+                            <p className="extend-text">
+                                Renovar la suscripción de <strong>{client.nombre} {client.apellido}</strong>.
+                                La fecha de inicio pasa a hoy y el vencimiento a dentro de 30 días.
+                            </p>
+                            <span id="extend-pago-label" className="extend-label">¿Cómo pagó?</span>
+                            <PaymentSelect value={metodoPago} onChange={setMetodoPago} disabled={loading} labelledBy="extend-pago-label" />
+                            <div className="form-actions extend-actions">
+                                <button type="button" className="btn-cancel" onClick={() => setShowExtendModal(false)} disabled={loading}>
+                                    Cancelar
+                                </button>
+                                <button type="button" className="btn-submit" onClick={handleExtendMonth} disabled={loading || !metodoPago}>
+                                    <FaCalendarPlus /> {loading ? 'Renovando...' : 'Confirmar'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
 
             {/* Modal de edición */}
             {showEditModal && createPortal(
