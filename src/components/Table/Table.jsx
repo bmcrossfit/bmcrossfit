@@ -58,6 +58,11 @@ const Table = ({
   const clientesActuales = ordenarClientes.slice(indicePrimerCliente, indiceUltimoCliente)
   const totalPaginas = Math.ceil(ordenarClientes.length / clientesPorPagina)
 
+  // Si un filtro deja menos páginas que la actual, volver a la última válida
+  useEffect(() => {
+    if (paginaActual > totalPaginas) setPaginaActual(Math.max(1, totalPaginas))
+  }, [paginaActual, totalPaginas])
+
   const cambiarPagina = (numeroPagina) => {
     if (numeroPagina >= 1 && numeroPagina <= totalPaginas) {
       setPaginaActual(numeroPagina)

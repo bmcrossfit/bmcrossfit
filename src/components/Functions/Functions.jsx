@@ -5,7 +5,7 @@ import Search from '../Search/Search'
 import { FaUserPlus } from "react-icons/fa"
 import './Functions.css'
 
-const Functions = ({ onSearchUpdate, filtroEstado, onFilterChange }) => {
+const Functions = ({ onSearchUpdate, filtroEstado, onFilterChange, filtroTrainer, onTrainerChange }) => {
     const [showModal, setShowModal] = useState(false)
 
     const buscarClientes = useCallback((termino) => {
@@ -37,6 +37,8 @@ const Functions = ({ onSearchUpdate, filtroEstado, onFilterChange }) => {
                     onLimpiar={limpiarBusqueda}
                     filtroEstado={filtroEstado}
                     onFilterChange={onFilterChange}
+                    filtroTrainer={filtroTrainer}
+                    onTrainerChange={onTrainerChange}
                 />
             </div>
 

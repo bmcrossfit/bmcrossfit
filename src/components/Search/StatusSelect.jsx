@@ -3,7 +3,7 @@ import { ClientContext } from '../../context/ClientContext'
 import { FaChevronDown, FaCheck } from 'react-icons/fa'
 import './StatusSelect.css'
 
-const OPTIONS = [
+const STATUS_OPTIONS = [
   { value: 'todos', label: 'Todos los estados', tone: 'all' },
   { value: 'activos', label: 'Activos', tone: 'active' },
   { value: 'por-vencer', label: 'Por vencer', tone: 'warning' },
@@ -11,7 +11,15 @@ const OPTIONS = [
 ]
 
 // Desplegable accesible (patrón listbox) para filtrar clientes por estado
-const StatusSelect = ({ value, onChange }) => {
+const StatusSelect = ({
+  value,
+  onChange,
+  options = STATUS_OPTIONS,
+  getCounts,
+  ariaLabel = 'Estado',
+  idPrefix = 'status',
+}) => {
+  const OPTIONS = options
   const { clients, getEstadoSuscripcion } = useContext(ClientContext)
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(0)
@@ -19,6 +27,7 @@ const StatusSelect = ({ value, onChange }) => {
   const buttonRef = useRef(null)
 
   const counts = useMemo(() => {
+    if (getCounts) return getCounts(clients)
     const c = { todos: clients.length, activos: 0, 'por-vencer': 0, vencidos: 0 }
     clients.forEach(cl => {
       const estado = getEstadoSuscripcion(cl.fechaFin)
@@ -27,7 +36,7 @@ const StatusSelect = ({ value, onChange }) => {
       else if (estado === 'vencido') c.vencidos++
     })
     return c
-  }, [clients, getEstadoSuscripcion])
+  }, [clients, getEstadoSuscripcion, getCounts])
 
   const selected = OPTIONS.find(o => o.value === value) || OPTIONS[0]
 
@@ -86,9 +95,9 @@ const StatusSelect = ({ value, onChange }) => {
         className="status-select-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls="status-select-list"
-        aria-activedescendant={open ? `status-opt-${OPTIONS[highlight].value}` : undefined}
-        aria-label={`Filtrar por estado: ${selected.label}`}
+        aria-controls={`${idPrefix}-select-list`}
+        aria-activedescendant={open ? `${idPrefix}-opt-${OPTIONS[highlight].value}` : undefined}
+        aria-label={`Filtrar por ${ariaLabel.toLowerCase()}: ${selected.label}`}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
       >
@@ -99,13 +108,13 @@ const StatusSelect = ({ value, onChange }) => {
       </button>
 
       {open && (
-        <ul id="status-select-list" className="status-select-menu" role="listbox" aria-label="Estado">
+        <ul id={`${idPrefix}-select-list`} className="status-select-menu" role="listbox" aria-label={ariaLabel}>
           {OPTIONS.map((o, i) => {
             const isSelected = o.value === selected.value
             return (
               <li
                 key={o.value}
-                id={`status-opt-${o.value}`}
+                id={`${idPrefix}-opt-${o.value}`}
                 role="option"
                 aria-selected={isSelected}
                 className={`status-option ${i === highlight ? 'highlight' : ''} ${isSelected ? 'selected' : ''}`}

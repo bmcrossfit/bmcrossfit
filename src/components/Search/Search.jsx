@@ -2,8 +2,9 @@
 import { useState, useRef, useEffect } from 'react'
 import './Search.css'
 import StatusSelect from './StatusSelect'
+import TrainerSelect from './TrainerSelect'
 
-const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange }) => {
+const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange, filtroTrainer, onTrainerChange }) => {
   const [termino, setTermino] = useState("")
   const inputRef = useRef(null)
   const timeoutRef = useRef(null)
@@ -50,6 +51,7 @@ const Search = ({ onBuscar, onLimpiar, filtroEstado, onFilterChange }) => {
     <div className="barra-busqueda">
       <div className="buscador-container">
         <StatusSelect value={filtroEstado} onChange={onFilterChange} />
+        <TrainerSelect value={filtroTrainer} onChange={onTrainerChange} />
 
         <div className="buscador-input-wrapper">
           {/* Ícono de búsqueda con SVG */}
