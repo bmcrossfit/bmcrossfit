@@ -166,6 +166,7 @@ const Table = ({
               <Th>Fin</Th>
               <Th>Estado</Th>
               <Th>Pago</Th>
+              <Th>Trainer</Th>
               <Th>Acciones</Th>
             </Tr>
           </thead>
@@ -173,7 +174,7 @@ const Table = ({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="10">
+                <td colSpan="11">
                   <div className="loading-container">
                     <div className="spinner"></div>
                     {/* Optional: Add text if desired, hidden by CSS currently */}
@@ -191,7 +192,7 @@ const Table = ({
                     <Td>{indiceGlobal + 1}</Td>
                     <Td>{resaltarTexto(capitalizar(client.nombre))}</Td>
                     <Td>{resaltarTexto(capitalizar(client.apellido))}</Td>
-                    <Td>{resaltarTexto(client.dni) || 'N/A'}</Td>
+                    <Td>{resaltarTexto(client.dni) || '—'}</Td>
                     <Td>{resaltarTexto(client.disciplina) || 'Sin especificar'}</Td>
                     <Td>{formatearFecha(client.fechaInicio)}</Td>
                     <Td>{formatearFecha(client.fechaFin)}</Td>
@@ -202,6 +203,7 @@ const Table = ({
                       </span>
                     </Td>
                     <Td><PaymentBadge value={client.metodoPago} /></Td>
+                    <Td>{client.entrenador || '—'}</Td>
                     <Td>
                       <Buttons
                         client={client}
@@ -213,7 +215,7 @@ const Table = ({
               })
             ) : (
               <tr>
-                <td colSpan="10" className="sin-resultados">
+                <td colSpan="11" className="sin-resultados">
                   {estaBuscando && terminoBusqueda && terminoBusqueda.length >= 3
                     ? `No se encontraron resultados para "${terminoBusqueda}"`
                     : "No hay clientes registrados"}
@@ -253,7 +255,7 @@ const Table = ({
                 <div className="card-body">
                   <div className="card-row">
                     <span className="card-label">DNI:</span>
-                    <span className="card-value">{resaltarTexto(client.dni) || 'N/A'}</span>
+                    <span className="card-value">{resaltarTexto(client.dni) || '—'}</span>
                   </div>
                   <div className="card-row">
                     <span className="card-label">Disciplina:</span>
@@ -270,6 +272,10 @@ const Table = ({
                   <div className="card-row">
                     <span className="card-label">Pago:</span>
                     <span className="card-value"><PaymentBadge value={client.metodoPago} /></span>
+                  </div>
+                  <div className="card-row">
+                    <span className="card-label">Trainer:</span>
+                    <span className="card-value">{client.entrenador || '—'}</span>
                   </div>
                 </div>
 

@@ -41,7 +41,7 @@ const Functions = ({ onSearchUpdate, filtroEstado, onFilterChange }) => {
             </div>
 
             {showModal && (
-                <div className="modal-overlay" onClick={handleCloseModal}>
+                <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) handleCloseModal() }}>
                     <div
                         className="modal-content"
                         role="dialog"

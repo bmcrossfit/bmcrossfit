@@ -150,7 +150,7 @@ const Buttons = ({ client, onClientUpdated }) => {
 
             {/* Modal de edición */}
             {showEditModal && createPortal(
-                <div className="modal-overlay" onClick={handleCloseModal}>
+                <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) handleCloseModal() }}>
                     <div className="modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h2>{client.nombre} {client.apellido}</h2>
@@ -175,7 +175,7 @@ const Buttons = ({ client, onClientUpdated }) => {
 
             {/* Modal de Confirmación de Eliminación */}
             {showDeleteModal && createPortal(
-                <div className="modal-overlay" onClick={() => setShowDeleteModal(false)}>
+                <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowDeleteModal(false) }}>
                     <div className="modal-content" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h2>Eliminar Cliente</h2>

@@ -4,7 +4,8 @@ import { ClientContext } from '../../context/ClientContext'
 import './AddClient.css'
 import RoutineSelect from '../RoutineSelect/RoutineSelect'
 import { PaymentSelect } from '../PaymentMethod/PaymentMethod'
-import { FaUser, FaIdCard, FaDumbbell, FaRegCalendarAlt, FaInfoCircle, FaUserPlus, FaBroom, FaTimes } from 'react-icons/fa'
+import { FaUser, FaIdCard, FaDumbbell, FaRegCalendarAlt, FaInfoCircle, FaUserPlus, FaBroom, FaTimes, FaUserTie } from 'react-icons/fa'
+import { TRAINERS } from '../PaymentMethod/trainers'
 
 // Fecha actual en formato YYYY-MM-DD (hora local)
 const getTodayDate = () => {
@@ -23,7 +24,8 @@ const emptyForm = () => ({
     fechaInicio: getTodayDate(),
     fechaFin: '',
     rutinaId: '',
-    metodoPago: ''
+    metodoPago: '',
+    entrenador: ''
 })
 
 const AddClient = ({ onSuccess, onClose }) => {
@@ -73,7 +75,8 @@ const AddClient = ({ onSuccess, onClose }) => {
             fechaInicio: formData.fechaInicio || '',
             fechaFin: fechaFin || '',
             rutinaId: formData.rutinaId || '',
-            metodoPago: formData.metodoPago || ''
+            metodoPago: formData.metodoPago || '',
+            entrenador: formData.entrenador || ''
         }
 
         const resultado = await agregarCliente(nuevoCliente)
@@ -204,6 +207,25 @@ const AddClient = ({ onSuccess, onClose }) => {
                                 onChange={handleChange}
                                 disabled={loading}
                             />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="form-row form-row-single">
+                    <div className="form-group">
+                        <label htmlFor="entrenador">Personal trainer <span className="optional">(opcional)</span></label>
+                        <div className="input-icon">
+                            <FaUserTie />
+                            <select
+                                id="entrenador"
+                                name="entrenador"
+                                value={formData.entrenador}
+                                onChange={handleChange}
+                                disabled={loading}
+                            >
+                                <option value="">Sin asignar</option>
+                                {TRAINERS.map(t => <option key={t} value={t}>{t}</option>)}
+                            </select>
                         </div>
                     </div>
                 </div>

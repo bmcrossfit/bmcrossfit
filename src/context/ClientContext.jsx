@@ -83,6 +83,7 @@ export const ClientProvider = ({ children }) => {
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
         metodoPago: nuevoCliente.metodoPago || '',
+        entrenador: nuevoCliente.entrenador || '',
         // Convertir fechas a Timestamp de Firebase
         fechaInicio: Timestamp.fromDate(fechaInicio),
         fechaFin: Timestamp.fromDate(fechaFin),
@@ -104,6 +105,7 @@ export const ClientProvider = ({ children }) => {
         disciplina: nuevoCliente.disciplina || '',
         rutinaId: nuevoCliente.rutinaId || '',
         metodoPago: nuevoCliente.metodoPago || '',
+        entrenador: nuevoCliente.entrenador || '',
         fechaInicio: fechaInicio.toISOString().split('T')[0],
         fechaFin: fechaFin.toISOString().split('T')[0],
         fechaCreacion: new Date().toISOString().split('T')[0],
